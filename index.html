@@ -9,7 +9,7 @@
     <title>ShifterPro</title>
     <link rel="icon" type="image/png" href="icono.png?v=1">
     <link rel="apple-touch-icon" href="icono.png?v=1">
-    <link rel="stylesheet" href="styles.css?v=37">
+    <link rel="stylesheet" href="styles.css?v=38">
 </head>
 <body>
     <div class="app">
@@ -1291,7 +1291,7 @@
                 <div class="note-card">
                     <div id="smartSplitSuggestion" class="smart-split-banner" style="display:none;">
                         <span class="smart-split-banner__text">💡 ¿Quieres separar el texto en 2 exámenes/actividades independientes con colores distintos?</span>
-                        <button type="button" id="btnApplySmartSplit" class="btn btn--sm btn--primary">Separar en 2</button>
+                        <button type="button" id="btnApplySmartSplit" class="btn btn--sm btn--primary" onclick="window.applySmartSplit &amp;&amp; window.applySmartSplit()">Separar en 2</button>
                     </div>
 
                     <div class="note-card__top">
@@ -1302,7 +1302,9 @@
 
                     <!-- Botón para añadir 2ª cosa/examen -->
                     <div class="second-event-action-row">
-                        <button type="button" id="btnToggleSecondEvent" class="second-event-toggle-btn">
+                        <button type="button" id="btnToggleSecondEvent" class="second-event-toggle-btn"
+                            style="width: 100%; display: flex; align-items: center; justify-content: center; gap: 9px; padding: 11px 16px; background: linear-gradient(135deg, rgba(124, 58, 237, 0.16) 0%, rgba(79, 70, 229, 0.22) 100%); border: 1.5px dashed #8b5cf6; border-radius: 12px; color: #ddd6fe; font-size: 0.84rem; font-weight: 800; cursor: pointer; box-sizing: border-box;"
+                            onclick="window.toggleSecondEvent &amp;&amp; window.toggleSecondEvent()">
                             <span id="secondEventBtnIcon">➕</span>
                             <span id="secondEventBtnText">Añadir 2ª actividad / examen a este día</span>
                         </button>
@@ -1312,7 +1314,7 @@
                     <div id="secondEventBlock" class="second-event-card" style="display:none;">
                         <div class="second-event-card__header">
                             <span class="second-event-card__title">🎯 Actividad o Examen 2 (Separado con color propio)</span>
-                            <button type="button" id="btnRemoveSecondEvent" class="second-event-remove-btn" title="Quitar 2ª actividad">✕ Quitar</button>
+                            <button type="button" id="btnRemoveSecondEvent" class="second-event-remove-btn" title="Quitar 2ª actividad" onclick="window.removeSecondEvent &amp;&amp; window.removeSecondEvent()">✕ Quitar</button>
                         </div>
                         <input type="text" id="daySecondaryText" class="text-input" placeholder="Ej: Examen VirtualBox, Reunión 17:00...">
 
@@ -1729,6 +1731,6 @@
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-    <script type="module" src="js/main.js?v=37"></script>
+    <script type="module" src="js/main.js?v=38"></script>
 </body>
 </html>

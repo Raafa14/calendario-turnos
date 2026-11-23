@@ -1045,25 +1045,31 @@ export function openDayModal(dateKey) {
     const secBtnText = document.getElementById('secondEventBtnText');
     const secBtnIcon = document.getElementById('secondEventBtnIcon');
 
+    const toggleBtn = document.getElementById('btnToggleSecondEvent');
     if (hasSec) {
         if (secBlock) secBlock.style.display = 'block';
         if (secBtnText) secBtnText.textContent = '2ª actividad activada';
         if (secBtnIcon) secBtnIcon.textContent = '✓';
+        if (toggleBtn) {
+            toggleBtn.classList.add('second-event-toggle-btn--active');
+            toggleBtn.style.background = 'linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(5, 150, 105, 0.26))';
+            toggleBtn.style.borderColor = '#10b981';
+            toggleBtn.style.color = '#6ee7b7';
+        }
     } else {
         if (secBlock) secBlock.style.display = 'none';
         if (secBtnText) secBtnText.textContent = 'Añadir 2ª actividad / examen a este día';
         if (secBtnIcon) secBtnIcon.textContent = '➕';
+        if (toggleBtn) {
+            toggleBtn.classList.remove('second-event-toggle-btn--active');
+            toggleBtn.style.background = '';
+            toggleBtn.style.borderColor = '';
+            toggleBtn.style.color = '';
+        }
     }
 
     // Comprobación de sugerencia inteligente para textos existentes con varias cosas (ej. "Examen Ingles y Examen de VirtualBox")
-    const smartBanner = document.getElementById('smartSplitSuggestion');
-    if (smartBanner) {
-        if (!hasSec && saved.customText && (/\s+(?:y|e|\/|\+)\s+|\n+/i.test(saved.customText))) {
-            smartBanner.style.display = 'flex';
-        } else {
-            smartBanner.style.display = 'none';
-        }
-    }
+    checkSmartSplitSuggestion(saved.customText);
 
     document.getElementById('dayWorkoutGroup').value = saved.workoutGroup || '';
     document.getElementById('dayCreatineTaken').checked = Boolean(saved.creatineTaken);
@@ -1446,6 +1452,127 @@ function showBatchToast(msg) {
     }, 2400);
 }
 
+export function checkSmartSplitSuggestion(text) {
+    const banner = document.getElementById('smartSplitSuggestion');
+    const secBlock = document.getElementById('secondEventBlock');
+    const hasSecOpen = secBlock && secBlock.style.display !== 'none';
+    if (!banner) return;
+    const txt = (text !== undefined ? text : (document.getElementById('dayCustomText')?.value || '')).trim();
+    if (!hasSecOpen && txt && (/\s+(?:y|e|\/|\+)\s+|\n+/i.test(txt))) {
+        banner.style.display = 'flex';
+    } else {
+        banner.style.display = 'none';
+    }
+}
+
+export function toggleSecondEvent() {
+    const secBlock = document.getElementById('secondEventBlock');
+    const secBtnText = document.getElementById('secondEventBtnText');
+    const secBtnIcon = document.getElementById('secondEventBtnIcon');
+    const toggleBtn = document.getElementById('btnToggleSecondEvent');
+    if (!secBlock) return;
+
+    const isOpen = secBlock.style.display !== 'none' && secBlock.style.display !== '';
+    if (isOpen) {
+        secBlock.style.display = 'none';
+        if (secBtnText) secBtnText.textContent = 'Añadir 2ª actividad / examen a este día';
+        if (secBtnIcon) secBtnIcon.textContent = '➕';
+        if (toggleBtn) {
+            toggleBtn.classList.remove('second-event-toggle-btn--active');
+            toggleBtn.style.background = '';
+            toggleBtn.style.borderColor = '';
+            toggleBtn.style.color = '';
+        }
+        const secInput = document.getElementById('daySecondaryText');
+        if (secInput) secInput.value = '';
+        state.modalSelectedSecondarySticker = '';
+        highlightSelectedSecondarySticker();
+        checkSmartSplitSuggestion();
+    } else {
+        secBlock.style.display = 'block';
+        if (secBtnText) secBtnText.textContent = '2ª actividad activada';
+        if (secBtnIcon) secBtnIcon.textContent = '✓';
+        if (toggleBtn) {
+            toggleBtn.classList.add('second-event-toggle-btn--active');
+            toggleBtn.style.background = 'linear-gradient(135deg, rgba(16, 185, 129, 0.22), rgba(5, 150, 105, 0.28))';
+            toggleBtn.style.borderColor = '#10b981';
+            toggleBtn.style.color = '#6ee7b7';
+        }
+        const customColorCheck = document.getElementById('dayUseCustomColor');
+        if (customColorCheck) customColorCheck.checked = true;
+
+        const smartBanner = document.getElementById('smartSplitSuggestion');
+        if (smartBanner) smartBanner.style.display = 'none';
+
+        const secInput = document.getElementById('daySecondaryText');
+        if (secInput) {
+            setTimeout(() => secInput.focus(), 60);
+        }
+    }
+    updateLivePreview();
+}
+
+export function removeSecondEvent() {
+    const secBlock = document.getElementById('secondEventBlock');
+    const secBtnText = document.getElementById('secondEventBtnText');
+    const secBtnIcon = document.getElementById('secondEventBtnIcon');
+    const toggleBtn = document.getElementById('btnToggleSecondEvent');
+    if (secBlock) secBlock.style.display = 'none';
+    if (secBtnText) secBtnText.textContent = 'Añadir 2ª actividad / examen a este día';
+    if (secBtnIcon) secBtnIcon.textContent = '➕';
+    if (toggleBtn) {
+        toggleBtn.classList.remove('second-event-toggle-btn--active');
+        toggleBtn.style.background = '';
+        toggleBtn.style.borderColor = '';
+        toggleBtn.style.color = '';
+    }
+    const secInput = document.getElementById('daySecondaryText');
+    if (secInput) secInput.value = '';
+    state.modalSelectedSecondarySticker = '';
+    highlightSelectedSecondarySticker();
+    checkSmartSplitSuggestion();
+    updateLivePreview();
+}
+
+export function applySmartSplit() {
+    const fullText = (document.getElementById('dayCustomText')?.value || '').trim();
+    const parts = fullText.split(/\s+(?:y|e|\/|\+)\s+|\n+/i);
+    if (parts.length >= 2) {
+        document.getElementById('dayCustomText').value = parts[0].trim();
+        document.getElementById('daySecondaryText').value = parts.slice(1).join(' / ').trim();
+        document.getElementById('dayUseCustomColor').checked = true;
+        document.getElementById('dayCustomBgColor').value = '#ef4444';
+        document.getElementById('dayColorHexLabel').textContent = '#EF4444';
+        document.getElementById('daySecondaryBgColor').value = '#7c3aed';
+        document.getElementById('daySecondaryColorHexLabel').textContent = '#7C3AED';
+
+        const secBlock = document.getElementById('secondEventBlock');
+        if (secBlock) secBlock.style.display = 'block';
+        const secBtnText = document.getElementById('secondEventBtnText');
+        const secBtnIcon = document.getElementById('secondEventBtnIcon');
+        const toggleBtn = document.getElementById('btnToggleSecondEvent');
+        if (secBtnText) secBtnText.textContent = '2ª actividad activada';
+        if (secBtnIcon) secBtnIcon.textContent = '✓';
+        if (toggleBtn) {
+            toggleBtn.classList.add('second-event-toggle-btn--active');
+            toggleBtn.style.background = 'linear-gradient(135deg, rgba(16, 185, 129, 0.22), rgba(5, 150, 105, 0.28))';
+            toggleBtn.style.borderColor = '#10b981';
+            toggleBtn.style.color = '#6ee7b7';
+        }
+
+        const smartBanner = document.getElementById('smartSplitSuggestion');
+        if (smartBanner) smartBanner.style.display = 'none';
+
+        updateLivePreview();
+    }
+}
+
+if (typeof window !== 'undefined') {
+    window.toggleSecondEvent = toggleSecondEvent;
+    window.removeSecondEvent = removeSecondEvent;
+    window.applySmartSplit = applySmartSplit;
+}
+
 export function bindCalendarEvents() {
     initCalendarSwipe();
 
@@ -1520,6 +1647,9 @@ export function bindCalendarEvents() {
         const el = document.getElementById(id);
         if (el) {
             el.addEventListener('input', () => {
+                if (id === 'dayCustomText') {
+                    checkSmartSplitSuggestion(el.value);
+                }
                 updateAlarmHintText();
                 updateGymSuggestionHint();
                 updateLivePreview();
@@ -1530,73 +1660,36 @@ export function bindCalendarEvents() {
     // Toggle 2ª actividad/examen
     const btnToggleSecond = document.getElementById('btnToggleSecondEvent');
     if (btnToggleSecond) {
-        btnToggleSecond.addEventListener('click', () => {
-            const secBlock = document.getElementById('secondEventBlock');
-            const secBtnText = document.getElementById('secondEventBtnText');
-            const secBtnIcon = document.getElementById('secondEventBtnIcon');
-            const isOpen = secBlock.style.display !== 'none';
-            if (isOpen) {
-                secBlock.style.display = 'none';
-                if (secBtnText) secBtnText.textContent = 'Añadir 2ª actividad / examen a este día';
-                if (secBtnIcon) secBtnIcon.textContent = '➕';
-                document.getElementById('daySecondaryText').value = '';
-                state.modalSelectedSecondarySticker = '';
-                highlightSelectedSecondarySticker();
-            } else {
-                secBlock.style.display = 'block';
-                if (secBtnText) secBtnText.textContent = '2ª actividad activada';
-                if (secBtnIcon) secBtnIcon.textContent = '✓';
-                document.getElementById('dayUseCustomColor').checked = true;
-                setTimeout(() => document.getElementById('daySecondaryText')?.focus(), 50);
+        btnToggleSecond.addEventListener('click', (e) => {
+            if (e) {
+                e.preventDefault();
+                e.stopPropagation();
             }
-            updateLivePreview();
+            toggleSecondEvent();
         });
     }
 
     // Quitar 2ª actividad
     const btnRemoveSecond = document.getElementById('btnRemoveSecondEvent');
     if (btnRemoveSecond) {
-        btnRemoveSecond.addEventListener('click', () => {
-            const secBlock = document.getElementById('secondEventBlock');
-            if (secBlock) secBlock.style.display = 'none';
-            const secBtnText = document.getElementById('secondEventBtnText');
-            const secBtnIcon = document.getElementById('secondEventBtnIcon');
-            if (secBtnText) secBtnText.textContent = 'Añadir 2ª actividad / examen a este día';
-            if (secBtnIcon) secBtnIcon.textContent = '➕';
-            document.getElementById('daySecondaryText').value = '';
-            state.modalSelectedSecondarySticker = '';
-            highlightSelectedSecondarySticker();
-            updateLivePreview();
+        btnRemoveSecond.addEventListener('click', (e) => {
+            if (e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+            removeSecondEvent();
         });
     }
 
     // Separación inteligente de texto (ej. "Examen Ingles y Examen de VirtualBox")
     const btnApplySmartSplit = document.getElementById('btnApplySmartSplit');
     if (btnApplySmartSplit) {
-        btnApplySmartSplit.addEventListener('click', () => {
-            const fullText = document.getElementById('dayCustomText').value.trim();
-            const parts = fullText.split(/\s+(?:y|e|\/|\+)\s+|\n+/i);
-            if (parts.length >= 2) {
-                document.getElementById('dayCustomText').value = parts[0].trim();
-                document.getElementById('daySecondaryText').value = parts.slice(1).join(' / ').trim();
-                document.getElementById('dayUseCustomColor').checked = true;
-                document.getElementById('dayCustomBgColor').value = '#ef4444';
-                document.getElementById('dayColorHexLabel').textContent = '#EF4444';
-                document.getElementById('daySecondaryBgColor').value = '#7c3aed';
-                document.getElementById('daySecondaryColorHexLabel').textContent = '#7C3AED';
-
-                const secBlock = document.getElementById('secondEventBlock');
-                if (secBlock) secBlock.style.display = 'block';
-                const secBtnText = document.getElementById('secondEventBtnText');
-                const secBtnIcon = document.getElementById('secondEventBtnIcon');
-                if (secBtnText) secBtnText.textContent = '2ª actividad activada';
-                if (secBtnIcon) secBtnIcon.textContent = '✓';
-
-                const smartBanner = document.getElementById('smartSplitSuggestion');
-                if (smartBanner) smartBanner.style.display = 'none';
-
-                updateLivePreview();
+        btnApplySmartSplit.addEventListener('click', (e) => {
+            if (e) {
+                e.preventDefault();
+                e.stopPropagation();
             }
+            applySmartSplit();
         });
     }
 
