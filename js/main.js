@@ -19,7 +19,7 @@ import {
     changeMonth,
     toggleBatchMode,
     bindCalendarEvents
-} from './calendar.js';
+} from './calendar.js?v=39';
 
 import {
     renderStats,

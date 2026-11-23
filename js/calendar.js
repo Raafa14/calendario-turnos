@@ -454,7 +454,6 @@ export function paintCell(cellEl, dayNumber, info, explicitDateKey) {
 
     const hasText = info && info.customText && info.customText.trim() !== '';
     const prioritize = info ? info.prioritizeText : true;
-    const hasShiftLetter = shift && shift.id !== 'NONE' && shift.short && shift.short !== '-';
 
     if (hasText && (prioritize || !hasShiftLetter)) {
         const noteSpan = document.createElement('span');
