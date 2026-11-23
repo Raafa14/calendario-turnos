@@ -1,5 +1,4 @@
 import { state, saveState, triggerRenderAll, triggerSwitchTab } from './state.js';
-import { openDayModal } from './calendar.js';
 
 export function getMonthPayrollSummary(year, month, overrideRate = null, overrideExtraRate = null) {
     const prefix = `${year}-${String(month + 1).padStart(2, '0')}-`;
@@ -563,7 +562,9 @@ export function bindFinanceEvents() {
             const infoEl = e.target.closest('.worked-list__info');
             if (infoEl) {
                 const dateKey = infoEl.dataset.date;
-                if (dateKey) openDayModal(dateKey);
+                if (dateKey && typeof window.openDayModal === 'function') {
+                    window.openDayModal(dateKey);
+                }
             }
         });
     }

@@ -19,7 +19,7 @@ import {
     changeMonth,
     toggleBatchMode,
     bindCalendarEvents
-} from './calendar.js?v=39';
+} from './calendar.js?v=40';
 
 import {
     renderStats,
@@ -29,7 +29,7 @@ import {
     renderDebts,
     updatePinUI,
     bindFinanceEvents
-} from './finance.js?v=33';
+} from './finance.js?v=40';
 
 import { renderGymView, bindGymEvents } from './gym.js';
 import { renderCycleView, bindCycleEvents } from './cycle.js';
@@ -170,19 +170,19 @@ function initLegalModal() {
 }
 
 function renderAll() {
-    applyModuleVisibility();
-    renderCalendar();
-    renderTomorrowBanner();
-    renderStats();
-    renderGymView();
-    renderCycleView();
-    renderWallet();
-    renderPiggyBank();
-    renderFixedExpenses();
-    renderDebts();
-    renderTasksView();
-    renderShiftsConfigList();
-    renderPatternGenerator();
+    try { applyModuleVisibility(); } catch (e) { console.error('applyModuleVisibility:', e); }
+    try { renderCalendar(); } catch (e) { console.error('renderCalendar:', e); }
+    try { renderTomorrowBanner(); } catch (e) { console.error('renderTomorrowBanner:', e); }
+    try { renderStats(); } catch (e) { console.error('renderStats:', e); }
+    try { renderGymView(); } catch (e) { console.error('renderGymView:', e); }
+    try { renderCycleView(); } catch (e) { console.error('renderCycleView:', e); }
+    try { renderWallet(); } catch (e) { console.error('renderWallet:', e); }
+    try { renderPiggyBank(); } catch (e) { console.error('renderPiggyBank:', e); }
+    try { renderFixedExpenses(); } catch (e) { console.error('renderFixedExpenses:', e); }
+    try { renderDebts(); } catch (e) { console.error('renderDebts:', e); }
+    try { renderTasksView(); } catch (e) { console.error('renderTasksView:', e); }
+    try { renderShiftsConfigList(); } catch (e) { console.error('renderShiftsConfigList:', e); }
+    try { renderPatternGenerator(); } catch (e) { console.error('renderPatternGenerator:', e); }
 }
 
 function switchTab(targetTabId) {

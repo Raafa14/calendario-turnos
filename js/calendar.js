@@ -233,10 +233,11 @@ export function getAdaptedFontSize(customText, requestedSize) {
 }
 
 export function paintCell(cellEl, dayNumber, info, explicitDateKey) {
-    cellEl.innerHTML = '';
-    cellEl.classList.remove('day-cell--dual');
-    const dKey = explicitDateKey || formatDateKey(state.currentYear, state.currentMonth, dayNumber);
-    const shift = (info && state.shifts[info.shiftId]) ? state.shifts[info.shiftId] : state.shifts.NONE;
+    try {
+        cellEl.innerHTML = '';
+        cellEl.classList.remove('day-cell--dual');
+        const dKey = explicitDateKey || formatDateKey(state.currentYear, state.currentMonth, dayNumber);
+        const shift = (info && state.shifts && state.shifts[info.shiftId]) ? state.shifts[info.shiftId] : (state.shifts?.NONE || { id: 'NONE', name: 'Ninguno', short: '-', color: '#ffffff' });
 
     const hasText1 = Boolean(info && info.customText && info.customText.trim() !== '');
     const text2 = (info && info.secondaryText) ? info.secondaryText.trim() : '';
@@ -511,6 +512,10 @@ export function paintCell(cellEl, dayNumber, info, explicitDateKey) {
     }
 
     cellEl.appendChild(bottom);
+    } catch (cellErr) {
+        console.error('Error rendering cell:', dayNumber, cellErr);
+        cellEl.innerHTML = `<div class="day-cell__top"><span>${dayNumber}</span></div>`;
+    }
 }
 
 function renderShiftCardsInModal() {
