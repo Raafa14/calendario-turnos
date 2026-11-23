@@ -4,11 +4,11 @@ export const LEGACY_KEYS = ['shifterpro_v5_data', 'shifterpro_v4_data'];
 
 export const DEFAULT_SHIFTS = {
     NONE: { id: 'NONE', name: 'Ninguno',    short: '-', color: '#ffffff', textColor: '#1e293b', defaultHours: 0, startTime: '08:00', alarmTime: '06:00', customRate: 0, shiftPlus: 0 },
-    M:    { id: 'M',    name: 'Mañana',     short: 'M', color: '#fef08a', textColor: '#713f12', defaultHours: 8, startTime: '08:00', alarmTime: '06:00', customRate: 0, shiftPlus: 0 },
-    A:    { id: 'A',    name: 'Tarde',      short: 'A', color: '#fbcfe8', textColor: '#831843', defaultHours: 8, startTime: '15:00', alarmTime: '13:00', customRate: 0, shiftPlus: 0 },
-    N:    { id: 'N',    name: 'Noche',      short: 'N', color: '#a5f3fc', textColor: '#164e63', defaultHours: 8, startTime: '22:00', alarmTime: '20:00', customRate: 0, shiftPlus: 0 },
-    L:    { id: 'L',    name: 'Libre',      short: 'L', color: '#bbf7d0', textColor: '#14532d', defaultHours: 0, startTime: '00:00', alarmTime: '09:00', customRate: 0, shiftPlus: 0 },
-    V:    { id: 'V',    name: 'Vacaciones', short: 'V', color: '#ddd6fe', textColor: '#4c1d95', defaultHours: 0, startTime: '00:00', alarmTime: '09:00', customRate: 0, shiftPlus: 0 }
+    M:    { id: 'M',    name: 'Mañana',     short: 'M', color: '#facc15', textColor: '#1e293b', defaultHours: 8, startTime: '08:00', alarmTime: '06:00', customRate: 0, shiftPlus: 0 },
+    A:    { id: 'A',    name: 'Tarde',      short: 'A', color: '#f97316', textColor: '#ffffff', defaultHours: 8, startTime: '15:00', alarmTime: '13:00', customRate: 0, shiftPlus: 0 },
+    N:    { id: 'N',    name: 'Noche',      short: 'N', color: '#7c3aed', textColor: '#ffffff', defaultHours: 8, startTime: '22:00', alarmTime: '20:00', customRate: 0, shiftPlus: 0 },
+    L:    { id: 'L',    name: 'Libre',      short: 'L', color: '#10b981', textColor: '#ffffff', defaultHours: 0, startTime: '00:00', alarmTime: '09:00', customRate: 0, shiftPlus: 0 },
+    V:    { id: 'V',    name: 'Vacaciones', short: 'V', color: '#06b6d4', textColor: '#ffffff', defaultHours: 0, startTime: '00:00', alarmTime: '09:00', customRate: 0, shiftPlus: 0 }
 };
 
 export const DEFAULT_EXERCISES = [
@@ -20,14 +20,14 @@ export const DEFAULT_EXERCISES = [
 ];
 
 export const COLOR_PALETTE = [
-    '#fef08a', '#fde047', '#fed7aa', '#fdba74',
-    '#fbcfe8', '#f9a8d4', '#fecdd3', '#fca5a5',
-    '#a5f3fc', '#7dd3fc', '#bfdbfe', '#c7d2fe',
-    '#ddd6fe', '#f5d0fe', '#bbf7d0', '#86efac',
-    '#e2e8f0', '#cbd5e1'
+    '#ef4444', '#f43f5e', '#f97316', '#f59e0b',
+    '#eab308', '#84cc16', '#10b981', '#059669',
+    '#14b8a6', '#06b6d4', '#0284c7', '#2563eb',
+    '#4f46e5', '#7c3aed', '#9333ea', '#c026d3',
+    '#ec4899', '#e11d48', '#475569', '#1e293b'
 ];
 
-export const STICKERS = ['', '🎂', '🏥', '🎉', '⚠️', '🏋️', '✈️', '🍻', '❤️', '⭐'];
+export const STICKERS = ['', '🎂', '🏥', '🎉', '⚠️', '🏋️', '✈️', '🍻', '❤️', '⭐', '💻', '📝'];
 
 export const DEFAULT_CYCLE = {
     enabled: true,
@@ -90,6 +90,7 @@ export const state = {
     editingDateKey: null,
     modalSelectedShift: 'NONE',
     modalSelectedSticker: '',
+    modalSelectedSecondarySticker: '',
     repeatSelectedDows: [],
     editingShiftId: null
 };
@@ -160,7 +161,20 @@ export function applyParsedState(p) {
         vacationDays: p.profile?.vacationDays ?? 30
     };
     state.shifts = p.shifts || JSON.parse(JSON.stringify(DEFAULT_SHIFTS));
+    const legacyShiftUpgrades = {
+        M: { oldColor: '#fef08a', newColor: '#facc15' },
+        A: { oldColor: '#fbcfe8', newColor: '#f97316' },
+        N: { oldColor: '#a5f3fc', newColor: '#7c3aed' },
+        L: { oldColor: '#bbf7d0', newColor: '#10b981' },
+        V: { oldColor: '#ddd6fe', newColor: '#06b6d4' }
+    };
     Object.values(state.shifts).forEach(s => {
+        if (s.id && legacyShiftUpgrades[s.id] && s.color && s.color.toLowerCase() === legacyShiftUpgrades[s.id].oldColor) {
+            s.color = legacyShiftUpgrades[s.id].newColor;
+            s.textColor = getContrastText(s.color);
+        } else if (!s.textColor) {
+            s.textColor = getContrastText(s.color);
+        }
         s.customRate = s.customRate ?? 0;
         s.shiftPlus = s.shiftPlus ?? 0;
     });

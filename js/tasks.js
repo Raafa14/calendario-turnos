@@ -462,9 +462,19 @@ export function bindTaskEvents() {
             sticker: ''
         };
 
-        existing.customText = existing.customText
-            ? `${existing.customText} · ${task.text}`
-            : task.text;
+        const taskColor = task.priority === 'urgent' ? '#ef4444' : (task.priority === 'high' ? '#f97316' : '#10b981');
+        if (!existing.customText || existing.customText.trim() === '') {
+            existing.customText = task.text;
+            existing.useCustomColor = true;
+            existing.customBgColor = taskColor;
+        } else if (!existing.secondaryText || existing.secondaryText.trim() === '') {
+            existing.hasSecondary = true;
+            existing.secondaryText = task.text;
+            existing.secondaryBgColor = task.priority === 'urgent' ? '#ef4444' : (task.priority === 'high' ? '#f97316' : '#7c3aed');
+            existing.useCustomColor = true;
+        } else {
+            existing.secondaryText = `${existing.secondaryText} · ${task.text}`;
+        }
         existing.prioritizeText = true;
         state.daysData[dateKey] = existing;
 

@@ -234,8 +234,154 @@ export function getAdaptedFontSize(customText, requestedSize) {
 
 export function paintCell(cellEl, dayNumber, info, explicitDateKey) {
     cellEl.innerHTML = '';
+    cellEl.classList.remove('day-cell--dual');
     const dKey = explicitDateKey || formatDateKey(state.currentYear, state.currentMonth, dayNumber);
     const shift = (info && state.shifts[info.shiftId]) ? state.shifts[info.shiftId] : state.shifts.NONE;
+
+    const hasText1 = Boolean(info && info.customText && info.customText.trim() !== '');
+    const text2 = (info && info.secondaryText) ? info.secondaryText.trim() : '';
+    const hasText2 = text2 !== '';
+    const hasShiftLetter = Boolean(shift && shift.id !== 'NONE' && shift.short && shift.short !== '-');
+
+    // Comprobar si la casilla tiene 2 cosas (Texto 1 + Texto 2, o Turno + Texto 2)
+    const isDual = hasText2 && (hasText1 || hasShiftLetter);
+    if (isDual) {
+        cellEl.classList.add('day-cell--dual');
+        cellEl.style.backgroundColor = 'transparent';
+        cellEl.style.color = '';
+
+        const color1 = (info && info.useCustomColor && info.customBgColor) ? info.customBgColor : (hasShiftLetter ? shift.color : '#ef4444');
+        const txtColor1 = getContrastText(color1);
+        const color2 = (info && info.secondaryBgColor) ? info.secondaryBgColor : '#7c3aed';
+        const txtColor2 = getContrastText(color2);
+
+        // MITAD 1 (SUPERIOR)
+        const halfTop = document.createElement('div');
+        halfTop.className = 'day-cell__half day-cell__half--top';
+        halfTop.style.backgroundColor = color1;
+        halfTop.style.color = txtColor1;
+
+        const topRow = document.createElement('div');
+        topRow.className = 'day-cell__top';
+
+        const topLeft = document.createElement('div');
+        topLeft.className = 'day-cell__top-left';
+
+        if (info && info.sticker) {
+            const stickerMini = document.createElement('span');
+            stickerMini.className = 'day-cell__sticker-mini';
+            stickerMini.textContent = info.sticker;
+            topLeft.appendChild(stickerMini);
+        }
+
+        if (info && info.alarmEnabled && info.alarmTime) {
+            const alarmBadge = document.createElement('span');
+            alarmBadge.className = 'day-cell__alarm';
+            alarmBadge.textContent = info.alarmTime;
+            topLeft.appendChild(alarmBadge);
+        }
+
+        if (state.cycle && state.cycle.enabled && state.cycle.showOnCalendar) {
+            const cycleStatus = getDayCycleStatus(dKey);
+            if (cycleStatus) {
+                const cycleBadge = document.createElement('span');
+                cycleBadge.className = 'day-cell__cycle-dot';
+                if (cycleStatus.isRecordedPeriod) {
+                    cycleBadge.textContent = state.cycle.discreetMode ? '🌸' : '🩸';
+                    cycleBadge.title = 'Periodo registrado';
+                    topLeft.appendChild(cycleBadge);
+                } else if (cycleStatus.isPredictedPeriod) {
+                    cycleBadge.className += ' day-cell__cycle-dot--pred';
+                    cycleBadge.textContent = state.cycle.discreetMode ? '·' : '🩸';
+                    cycleBadge.title = 'Periodo previsto';
+                    topLeft.appendChild(cycleBadge);
+                }
+            }
+        }
+        topRow.appendChild(topLeft);
+
+        const dayNumSpan = document.createElement('span');
+        dayNumSpan.textContent = dayNumber;
+        topRow.appendChild(dayNumSpan);
+
+        if (state.isBatchMode && state.batchSelectedDates.includes(dKey)) {
+            const checkBadge = document.createElement('span');
+            checkBadge.className = 'batch-cell-check';
+            checkBadge.textContent = '✓';
+            topRow.appendChild(checkBadge);
+        }
+
+        halfTop.appendChild(topRow);
+
+        const bodyTop = document.createElement('div');
+        bodyTop.className = 'day-cell__half-body';
+        const text1 = hasText1 ? info.customText : (shift.short || shift.name);
+        const note1 = document.createElement('span');
+        note1.className = 'day-cell__note day-cell__note--dual';
+        const adaptedSize1 = getAdaptedFontSize(text1, info ? info.fontSize : 13);
+        note1.style.setProperty('--note-font-size', `${adaptedSize1}px`);
+        note1.textContent = text1;
+        bodyTop.appendChild(note1);
+        halfTop.appendChild(bodyTop);
+
+        cellEl.appendChild(halfTop);
+
+        // MITAD 2 (INFERIOR)
+        const halfBottom = document.createElement('div');
+        halfBottom.className = 'day-cell__half day-cell__half--bottom';
+        halfBottom.style.backgroundColor = color2;
+        halfBottom.style.color = txtColor2;
+
+        const bodyBottom = document.createElement('div');
+        bodyBottom.className = 'day-cell__half-body';
+        const note2 = document.createElement('span');
+        note2.className = 'day-cell__note day-cell__note--dual';
+        const adaptedSize2 = getAdaptedFontSize(text2, info ? info.fontSize : 13);
+        note2.style.setProperty('--note-font-size', `${adaptedSize2}px`);
+        note2.textContent = text2;
+        bodyBottom.appendChild(note2);
+        halfBottom.appendChild(bodyBottom);
+
+        const botRow = document.createElement('div');
+        botRow.className = 'day-cell__bottom';
+
+        if (info && info.secondarySticker) {
+            const sticker2 = document.createElement('span');
+            sticker2.className = 'day-cell__sticker-mini';
+            sticker2.textContent = info.secondarySticker;
+            botRow.appendChild(sticker2);
+        } else {
+            const spacer = document.createElement('span');
+            botRow.appendChild(spacer);
+        }
+
+        const totalH = (info ? (Number(info.hours) || 0) + (Number(info.extraHours) || 0) : 0);
+        if (info && Number(info.extraHours) > 0) {
+            const extraTag = document.createElement('span');
+            extraTag.className = 'extra-pill';
+            extraTag.textContent = 'EXTRA';
+            botRow.appendChild(extraTag);
+        } else if (state.gymEnabled !== false && info && info.workoutGroup) {
+            const gymTag = document.createElement('span');
+            gymTag.className = 'gym-pill';
+            gymTag.textContent = info.workoutGroup;
+            botRow.appendChild(gymTag);
+        } else if (hasText1 && hasShiftLetter) {
+            const miniShift = document.createElement('span');
+            miniShift.className = 'mini-shift-tag';
+            miniShift.textContent = shift.short;
+            botRow.appendChild(miniShift);
+        } else if (totalH > 0) {
+            const hSpan = document.createElement('span');
+            hSpan.className = 'hours-tag';
+            hSpan.textContent = `${totalH}h`;
+            botRow.appendChild(hSpan);
+        }
+
+        halfBottom.appendChild(botRow);
+        cellEl.appendChild(halfBottom);
+        return;
+    }
 
     let bgColor = '';
     let txtColor = '';
@@ -740,18 +886,72 @@ function highlightSelectedSticker() {
 
 export function initDayQuickPalette() {
     const container = document.getElementById('dayQuickPalette');
+    if (container) {
+        container.innerHTML = '';
+        COLOR_PALETTE.forEach(hex => {
+            const dot = document.createElement('div');
+            dot.className = 'day-Quick-dot';
+            dot.style.backgroundColor = hex;
+            dot.title = hex;
+            dot.addEventListener('click', () => {
+                document.getElementById('dayUseCustomColor').checked = true;
+                document.getElementById('dayCustomBgColor').value = hex;
+                document.getElementById('dayColorHexLabel').textContent = hex.toUpperCase();
+                updateLivePreview();
+            });
+            container.appendChild(dot);
+        });
+    }
+
+    initSecondaryQuickPalette();
+    initSecondaryStickers();
+}
+
+export function initSecondaryQuickPalette() {
+    const container = document.getElementById('daySecondaryQuickPalette');
+    if (!container) return;
     container.innerHTML = '';
     COLOR_PALETTE.forEach(hex => {
         const dot = document.createElement('div');
         dot.className = 'day-Quick-dot';
         dot.style.backgroundColor = hex;
+        dot.title = hex;
         dot.addEventListener('click', () => {
-            document.getElementById('dayUseCustomColor').checked = true;
-            document.getElementById('dayCustomBgColor').value = hex;
-            document.getElementById('dayColorHexLabel').textContent = hex.toUpperCase();
+            const secColor = document.getElementById('daySecondaryBgColor');
+            if (secColor) secColor.value = hex;
+            const secHex = document.getElementById('daySecondaryColorHexLabel');
+            if (secHex) secHex.textContent = hex.toUpperCase();
             updateLivePreview();
         });
         container.appendChild(dot);
+    });
+}
+
+export function initSecondaryStickers() {
+    const list = document.getElementById('secondaryStickerList');
+    if (!list) return;
+    list.innerHTML = '';
+    const quickStickers = ['', '⚠️', '💻', '📝', '🏥', '🎉', '🏋️', '✈️', '⭐', '❤️'];
+    quickStickers.forEach(emoji => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'sticker-btn sticker-btn--mini';
+        btn.textContent = emoji || '—';
+        btn.title = emoji ? `Icono ${emoji}` : 'Sin icono';
+        btn.addEventListener('click', () => {
+            state.modalSelectedSecondarySticker = emoji;
+            highlightSelectedSecondarySticker();
+            updateLivePreview();
+        });
+        list.appendChild(btn);
+    });
+}
+
+export function highlightSelectedSecondarySticker() {
+    const current = state.modalSelectedSecondarySticker || '';
+    document.querySelectorAll('#secondaryStickerList .sticker-btn').forEach(btn => {
+        const btnEmoji = btn.textContent === '—' ? '' : btn.textContent;
+        btn.classList.toggle('sticker-btn--active', btnEmoji === current);
     });
 }
 
@@ -793,7 +993,7 @@ export function openDayModal(dateKey) {
     const saved = state.daysData[dateKey] || {
         shiftId: 'NONE',
         useCustomColor: false,
-        customBgColor: '#ffe082',
+        customBgColor: '#ef4444',
         workoutGroup: '',
         creatineTaken: false,
         hours: 0,
@@ -808,7 +1008,11 @@ export function openDayModal(dateKey) {
         customText: '',
         fontSize: 13,
         prioritizeText: true,
-        sticker: ''
+        sticker: '',
+        hasSecondary: false,
+        secondaryText: '',
+        secondaryBgColor: '#7c3aed',
+        secondarySticker: ''
     };
 
     const dateObj = new Date(y, m - 1, dayNumber);
@@ -818,11 +1022,48 @@ export function openDayModal(dateKey) {
 
     state.modalSelectedShift = state.shifts[saved.shiftId] ? saved.shiftId : 'NONE';
     state.modalSelectedSticker = saved.sticker || '';
+    state.modalSelectedSecondarySticker = saved.secondarySticker || '';
 
-    const bgHex = saved.customBgColor || '#ffe082';
+    const bgHex = saved.customBgColor || '#ef4444';
     document.getElementById('dayUseCustomColor').checked = Boolean(saved.useCustomColor);
     document.getElementById('dayCustomBgColor').value = bgHex;
     document.getElementById('dayColorHexLabel').textContent = bgHex.toUpperCase();
+
+    // 2ª actividad/examen
+    const hasSec = Boolean(saved.hasSecondary || (saved.secondaryText && saved.secondaryText.trim() !== ''));
+    const secBg = saved.secondaryBgColor || '#7c3aed';
+    const secInput = document.getElementById('daySecondaryText');
+    if (secInput) secInput.value = saved.secondaryText || '';
+
+    const secColorInput = document.getElementById('daySecondaryBgColor');
+    if (secColorInput) secColorInput.value = secBg;
+
+    const secHexLabel = document.getElementById('daySecondaryColorHexLabel');
+    if (secHexLabel) secHexLabel.textContent = secBg.toUpperCase();
+
+    const secBlock = document.getElementById('secondEventBlock');
+    const secBtnText = document.getElementById('secondEventBtnText');
+    const secBtnIcon = document.getElementById('secondEventBtnIcon');
+
+    if (hasSec) {
+        if (secBlock) secBlock.style.display = 'block';
+        if (secBtnText) secBtnText.textContent = '2ª actividad activada';
+        if (secBtnIcon) secBtnIcon.textContent = '✓';
+    } else {
+        if (secBlock) secBlock.style.display = 'none';
+        if (secBtnText) secBtnText.textContent = 'Añadir 2ª actividad / examen a este día';
+        if (secBtnIcon) secBtnIcon.textContent = '➕';
+    }
+
+    // Comprobación de sugerencia inteligente para textos existentes con varias cosas (ej. "Examen Ingles y Examen de VirtualBox")
+    const smartBanner = document.getElementById('smartSplitSuggestion');
+    if (smartBanner) {
+        if (!hasSec && saved.customText && (/\s+(?:y|e|\/|\+)\s+|\n+/i.test(saved.customText))) {
+            smartBanner.style.display = 'flex';
+        } else {
+            smartBanner.style.display = 'none';
+        }
+    }
 
     document.getElementById('dayWorkoutGroup').value = saved.workoutGroup || '';
     document.getElementById('dayCreatineTaken').checked = Boolean(saved.creatineTaken);
@@ -857,6 +1098,7 @@ export function openDayModal(dateKey) {
     syncPresetButtons(fSize);
     renderShiftCardsInModal();
     highlightSelectedSticker();
+    highlightSelectedSecondarySticker();
     updateAlarmHintText();
     updateGymSuggestionHint();
     updateLivePreview();
@@ -871,9 +1113,16 @@ function closeDayModal() {
 }
 
 function collectDayModalData() {
+    const secBlock = document.getElementById('secondEventBlock');
+    const isSecVisible = secBlock ? secBlock.style.display !== 'none' : false;
+    const secondaryText = (document.getElementById('daySecondaryText')?.value || '').trim();
+    const hasSecondary = isSecVisible && secondaryText.length > 0;
+    const secondaryBgColor = document.getElementById('daySecondaryBgColor')?.value || '#7c3aed';
+    const secondarySticker = state.modalSelectedSecondarySticker || '';
+
     return {
         shiftId: state.modalSelectedShift,
-        useCustomColor: document.getElementById('dayUseCustomColor').checked,
+        useCustomColor: document.getElementById('dayUseCustomColor').checked || hasSecondary,
         customBgColor: document.getElementById('dayCustomBgColor').value,
         workoutGroup: document.getElementById('dayWorkoutGroup').value,
         creatineTaken: document.getElementById('dayCreatineTaken').checked,
@@ -889,7 +1138,12 @@ function collectDayModalData() {
         customText: document.getElementById('dayCustomText').value.trim(),
         fontSize: parseInt(document.getElementById('dayFontSize').value, 10) || 13,
         prioritizeText: document.getElementById('dayPrioritizeText').checked,
-        sticker: state.modalSelectedSticker
+        sticker: state.modalSelectedSticker,
+        // Propiedades de la 2ª actividad/examen:
+        hasSecondary,
+        secondaryText,
+        secondaryBgColor,
+        secondarySticker
     };
 }
 
@@ -1262,13 +1516,100 @@ export function bindCalendarEvents() {
         updateLivePreview();
     });
 
-    ['dayWorkoutGroup', 'dayCreatineTaken', 'dayHours', 'dayExtraHours', 'dayHourlyRate', 'dayExtraRate', 'dayShiftPlus', 'dayTips', 'dayAlarmEnabled', 'dayStartTime', 'dayAlarmTime', 'dayCustomText', 'dayPrioritizeText'].forEach(id => {
-        document.getElementById(id).addEventListener('input', () => {
-            updateAlarmHintText();
-            updateGymSuggestionHint();
+    ['dayWorkoutGroup', 'dayCreatineTaken', 'dayHours', 'dayExtraHours', 'dayHourlyRate', 'dayExtraRate', 'dayShiftPlus', 'dayTips', 'dayAlarmEnabled', 'dayStartTime', 'dayAlarmTime', 'dayCustomText', 'dayPrioritizeText', 'daySecondaryText'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+            el.addEventListener('input', () => {
+                updateAlarmHintText();
+                updateGymSuggestionHint();
+                updateLivePreview();
+            });
+        }
+    });
+
+    // Toggle 2ª actividad/examen
+    const btnToggleSecond = document.getElementById('btnToggleSecondEvent');
+    if (btnToggleSecond) {
+        btnToggleSecond.addEventListener('click', () => {
+            const secBlock = document.getElementById('secondEventBlock');
+            const secBtnText = document.getElementById('secondEventBtnText');
+            const secBtnIcon = document.getElementById('secondEventBtnIcon');
+            const isOpen = secBlock.style.display !== 'none';
+            if (isOpen) {
+                secBlock.style.display = 'none';
+                if (secBtnText) secBtnText.textContent = 'Añadir 2ª actividad / examen a este día';
+                if (secBtnIcon) secBtnIcon.textContent = '➕';
+                document.getElementById('daySecondaryText').value = '';
+                state.modalSelectedSecondarySticker = '';
+                highlightSelectedSecondarySticker();
+            } else {
+                secBlock.style.display = 'block';
+                if (secBtnText) secBtnText.textContent = '2ª actividad activada';
+                if (secBtnIcon) secBtnIcon.textContent = '✓';
+                document.getElementById('dayUseCustomColor').checked = true;
+                setTimeout(() => document.getElementById('daySecondaryText')?.focus(), 50);
+            }
             updateLivePreview();
         });
-    });
+    }
+
+    // Quitar 2ª actividad
+    const btnRemoveSecond = document.getElementById('btnRemoveSecondEvent');
+    if (btnRemoveSecond) {
+        btnRemoveSecond.addEventListener('click', () => {
+            const secBlock = document.getElementById('secondEventBlock');
+            if (secBlock) secBlock.style.display = 'none';
+            const secBtnText = document.getElementById('secondEventBtnText');
+            const secBtnIcon = document.getElementById('secondEventBtnIcon');
+            if (secBtnText) secBtnText.textContent = 'Añadir 2ª actividad / examen a este día';
+            if (secBtnIcon) secBtnIcon.textContent = '➕';
+            document.getElementById('daySecondaryText').value = '';
+            state.modalSelectedSecondarySticker = '';
+            highlightSelectedSecondarySticker();
+            updateLivePreview();
+        });
+    }
+
+    // Separación inteligente de texto (ej. "Examen Ingles y Examen de VirtualBox")
+    const btnApplySmartSplit = document.getElementById('btnApplySmartSplit');
+    if (btnApplySmartSplit) {
+        btnApplySmartSplit.addEventListener('click', () => {
+            const fullText = document.getElementById('dayCustomText').value.trim();
+            const parts = fullText.split(/\s+(?:y|e|\/|\+)\s+|\n+/i);
+            if (parts.length >= 2) {
+                document.getElementById('dayCustomText').value = parts[0].trim();
+                document.getElementById('daySecondaryText').value = parts.slice(1).join(' / ').trim();
+                document.getElementById('dayUseCustomColor').checked = true;
+                document.getElementById('dayCustomBgColor').value = '#ef4444';
+                document.getElementById('dayColorHexLabel').textContent = '#EF4444';
+                document.getElementById('daySecondaryBgColor').value = '#7c3aed';
+                document.getElementById('daySecondaryColorHexLabel').textContent = '#7C3AED';
+
+                const secBlock = document.getElementById('secondEventBlock');
+                if (secBlock) secBlock.style.display = 'block';
+                const secBtnText = document.getElementById('secondEventBtnText');
+                const secBtnIcon = document.getElementById('secondEventBtnIcon');
+                if (secBtnText) secBtnText.textContent = '2ª actividad activada';
+                if (secBtnIcon) secBtnIcon.textContent = '✓';
+
+                const smartBanner = document.getElementById('smartSplitSuggestion');
+                if (smartBanner) smartBanner.style.display = 'none';
+
+                updateLivePreview();
+            }
+        });
+    }
+
+    // Listener para color secundario
+    const daySecColor = document.getElementById('daySecondaryBgColor');
+    if (daySecColor) {
+        daySecColor.addEventListener('input', (e) => {
+            const hex = e.target.value.toUpperCase();
+            const label = document.getElementById('daySecondaryColorHexLabel');
+            if (label) label.textContent = hex;
+            updateLivePreview();
+        });
+    }
 
     document.querySelectorAll('.weekday-check-btn').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -1294,7 +1635,7 @@ export function bindCalendarEvents() {
         const isEmpty = data.shiftId === 'NONE' && !data.useCustomColor && !data.workoutGroup &&
                         !data.creatineTaken && data.hours === 0 && data.extraHours === 0 &&
                         data.shiftPlus === 0 && data.tips === 0 && !data.alarmEnabled &&
-                        !data.customText && !data.sticker;
+                        !data.customText && !data.sticker && !data.secondaryText && !data.hasSecondary;
 
         if (isEmpty) {
             delete state.daysData[savedDateKey];

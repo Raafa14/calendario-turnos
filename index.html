@@ -1189,8 +1189,8 @@
                             <span>Color personalizado de casilla</span>
                         </label>
                         <div class="color-picker-wrapper">
-                            <input type="color" id="dayCustomBgColor" class="color-picker-mini" value="#ffe082">
-                            <span id="dayColorHexLabel" class="color-hex-tag">#FFE082</span>
+                            <input type="color" id="dayCustomBgColor" class="color-picker-mini" value="#ef4444">
+                            <span id="dayColorHexLabel" class="color-hex-tag">#EF4444</span>
                         </div>
                     </div>
                     <div id="dayQuickPalette" class="day-quick-palette"></div>
@@ -1289,11 +1289,50 @@
                 </div>
 
                 <div class="note-card">
+                    <div id="smartSplitSuggestion" class="smart-split-banner" style="display:none;">
+                        <span class="smart-split-banner__text">💡 ¿Quieres separar el texto en 2 exámenes/actividades independientes con colores distintos?</span>
+                        <button type="button" id="btnApplySmartSplit" class="btn btn--sm btn--primary">Separar en 2</button>
+                    </div>
+
                     <div class="note-card__top">
-                        <span class="section-block__label" style="margin:0;">Nota en casilla</span>
+                        <span class="section-block__label" style="margin:0;">Actividad o Nota 1</span>
                         <span id="fontSizeBadge" class="size-badge">13 px</span>
                     </div>
-                    <input type="text" id="dayCustomText" class="text-input" placeholder="Ej: Médico 10:30, Cambio turno...">
+                    <input type="text" id="dayCustomText" class="text-input" placeholder="Ej: Examen Inglés, Turno especial, Médico...">
+
+                    <!-- Botón para añadir 2ª cosa/examen -->
+                    <div class="second-event-action-row">
+                        <button type="button" id="btnToggleSecondEvent" class="second-event-toggle-btn">
+                            <span id="secondEventBtnIcon">➕</span>
+                            <span id="secondEventBtnText">Añadir 2ª actividad / examen a este día</span>
+                        </button>
+                    </div>
+
+                    <!-- Bloque para 2ª Actividad / Examen con su propio color e icono -->
+                    <div id="secondEventBlock" class="second-event-card" style="display:none;">
+                        <div class="second-event-card__header">
+                            <span class="second-event-card__title">🎯 Actividad o Examen 2 (Separado con color propio)</span>
+                            <button type="button" id="btnRemoveSecondEvent" class="second-event-remove-btn" title="Quitar 2ª actividad">✕ Quitar</button>
+                        </div>
+                        <input type="text" id="daySecondaryText" class="text-input" placeholder="Ej: Examen VirtualBox, Reunión 17:00...">
+
+                        <div class="second-event-color-box">
+                            <div class="second-event-color-top">
+                                <span class="second-event-color-label">Color Actividad 2:</span>
+                                <div class="color-picker-wrapper">
+                                    <input type="color" id="daySecondaryBgColor" class="color-picker-mini" value="#7c3aed">
+                                    <span id="daySecondaryColorHexLabel" class="color-hex-tag">#7C3AED</span>
+                                </div>
+                            </div>
+                            <div id="daySecondaryQuickPalette" class="day-quick-palette day-quick-palette--compact"></div>
+                        </div>
+
+                        <div class="second-event-sticker-box">
+                            <span class="second-event-color-label">Icono rápido 2 (opcional):</span>
+                            <div id="secondaryStickerList" class="sticker-list sticker-list--mini"></div>
+                        </div>
+                    </div>
+
                     <div class="size-controls">
                         <span class="size-controls__label">Tamaño texto:</span>
                         <div class="size-presets">
@@ -1315,7 +1354,7 @@
 
                     <div class="sticker-bar">
                         <div class="sticker-bar__top">
-                            <span class="sticker-bar__label">Icono de la casilla:</span>
+                            <span class="sticker-bar__label">Icono de la casilla (Actividad 1):</span>
                             <span id="activeStickerBadge" class="active-sticker-badge" style="display:none;"></span>
                         </div>
                         <div id="stickerList" class="sticker-list"></div>

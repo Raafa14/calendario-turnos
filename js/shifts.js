@@ -10,12 +10,12 @@ import {
 
 // Plantillas predefinidas para crear turnos rápidamente con 1 toque
 export const SHIFT_TEMPLATES = [
-    { name: 'Mañana 7:00', short: '7AM', color: '#fef08a', hours: 8, start: '07:00', alarm: '05:30' },
-    { name: 'Tarde 15:00', short: '15T', color: '#fbcfe8', hours: 8, start: '15:00', alarm: '13:30' },
-    { name: 'Noche 23:00', short: '23N', color: '#a5f3fc', hours: 8, start: '23:00', alarm: '21:30' },
-    { name: 'Partida',     short: 'PAR', color: '#fed7aa', hours: 8, start: '09:00', alarm: '07:30' },
-    { name: 'Guardia 12h', short: 'G12', color: '#fca5a5', hours: 12, start: '08:00', alarm: '06:30' },
-    { name: 'Libre',       short: 'LIB', color: '#bbf7d0', hours: 0, start: '00:00', alarm: '09:00' }
+    { name: 'Mañana 7:00', short: '7AM', color: '#facc15', hours: 8, start: '07:00', alarm: '05:30' },
+    { name: 'Tarde 15:00', short: '15T', color: '#f97316', hours: 8, start: '15:00', alarm: '13:30' },
+    { name: 'Noche 23:00', short: '23N', color: '#7c3aed', hours: 8, start: '23:00', alarm: '21:30' },
+    { name: 'Partida',     short: 'PAR', color: '#eab308', hours: 8, start: '09:00', alarm: '07:30' },
+    { name: 'Guardia 12h', short: 'G12', color: '#ef4444', hours: 12, start: '08:00', alarm: '06:30' },
+    { name: 'Libre',       short: 'LIB', color: '#10b981', hours: 0, start: '00:00', alarm: '09:00' }
 ];
 
 export function initPatternDefaultDate() {
@@ -439,7 +439,7 @@ export function openShiftConfigModal(shiftId = null) {
     state.editingShiftId = shiftId;
     const isNew = !shiftId;
     const s = isNew
-        ? { name: '', short: '', color: '#fde047', defaultHours: 8, startTime: '08:00', alarmTime: '06:00', customRate: 0, shiftPlus: 0 }
+        ? { name: '', short: '', color: '#facc15', defaultHours: 8, startTime: '08:00', alarmTime: '06:00', customRate: 0, shiftPlus: 0 }
         : state.shifts[shiftId];
 
     document.getElementById('shiftModalTitle').textContent = isNew ? 'Crear Nuevo Turno' : `Editar (${s.name})`;
