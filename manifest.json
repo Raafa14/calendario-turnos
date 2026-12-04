@@ -1,16 +1,20 @@
 {
-  "name": "ShifterPro",
+  "name": "ShifterPro · Calendario de turnos",
   "short_name": "ShifterPro",
+  "description": "Organiza tus turnos, horas, nómina, tareas y más en un solo calendario.",
+  "id": "./index.html",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#111827",
-  "theme_color": "#1e272e",
+  "orientation": "portrait",
+  "lang": "es",
+  "background_color": "#0f172a",
+  "theme_color": "#090d16",
+  "categories": ["productivity", "business", "utilities"],
   "icons": [
-    {
-      "src": "icono.jpg",
-      "sizes": "512x512",
-      "type": "image/jpeg",
-      "purpose": "any maskable"
-    }
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

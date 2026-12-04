@@ -1,41 +1,21 @@
 import { state, saveState, triggerRenderAll, triggerSwitchTab } from './state.js';
+import { computeMonthPayroll, computeDayPay, isWorkedDay, getHolidayName, resolveDayRate } from './payroll.js';
+import { showToast, confirmDialog, promptDialog, hashPin, verifyPin, escapeHtml } from './utils.js';
 
-export function getMonthPayrollSummary(year, month, overrideRate = null, overrideExtraRate = null) {
-    const prefix = `${year}-${String(month + 1).padStart(2, '0')}-`;
-    let daysWorked = 0;
-    let normalHours = 0;
-    let extraHours = 0;
-    let grossMoney = 0;
-    let totalPlus = 0;
-    let totalTips = 0;
-
+export function getPayrollOpts(overrideRate = null, overrideExtraRate = null) {
     const baseRate = (overrideRate !== null && !isNaN(overrideRate)) ? Number(overrideRate) : (Number(state.hourlyRate) || 0);
     const extraRate = (overrideExtraRate !== null && !isNaN(overrideExtraRate)) ? Number(overrideExtraRate) : (Number(state.extraRate) || 0);
+    return {
+        baseRate,
+        extraRate,
+        retentionPercent: state.retentionPercent,
+        holidayPlus: state.holidayPlus,
+        holidayOpts: { showNational: state.showNationalHolidays !== false, customHolidays: state.customHolidays }
+    };
+}
 
-    Object.keys(state.daysData).filter(k => k.startsWith(prefix)).sort().forEach(key => {
-        const d = state.daysData[key];
-        const h = Number(d.hours) || 0;
-        const ex = Number(d.extraHours) || 0;
-        const plus = Number(d.shiftPlus) || 0;
-        const tips = Number(d.tips) || 0;
-
-        // La tarifa de Ganancias rige directamente las horas del mes
-        const r = baseRate;
-        const exR = extraRate;
-
-        if (h > 0 || ex > 0 || plus > 0 || tips > 0) {
-            daysWorked++;
-            normalHours += h;
-            extraHours += ex;
-            grossMoney += (h * r) + (ex * exR) + plus;
-            totalPlus += plus;
-            totalTips += tips;
-        }
-    });
-
-    const retention = (Number(state.retentionPercent) || 0) / 100;
-    const netMoney = grossMoney * (1 - retention);
-    return { daysWorked, normalHours, extraHours, grossMoney, totalPlus, netMoney, totalTips, realTotal: netMoney + totalTips };
+export function getMonthPayrollSummary(year, month, overrideRate = null, overrideExtraRate = null) {
+    return computeMonthPayroll(state.daysData, state.shifts, year, month, getPayrollOpts(overrideRate, overrideExtraRate));
 }
 
 export function renderWorkedDaysList(overrideRate = null, overrideExtraRate = null) {
@@ -51,43 +31,37 @@ export function renderWorkedDaysList(overrideRate = null, overrideExtraRate = nu
     let hasDays = false;
     Object.keys(state.daysData).filter(k => k.startsWith(prefix)).sort().forEach(key => {
         const d = state.daysData[key];
-        const h = Number(d.hours) || 0;
-        const ex = Number(d.extraHours) || 0;
-        const plus = Number(d.shiftPlus) || 0;
+        if (!d || !isWorkedDay(d)) return;
+        const { hours: h, extraHours: ex, plus, rate: r, pay: dayPay } = computeDayPay(d, state.shifts, baseRate, extraRate);
         const tips = Number(d.tips) || 0;
 
-        const shift = state.shifts[d.shiftId];
-        const r = baseRate;
-        const exR = extraRate;
+        hasDays = true;
+        const dayNum = parseInt(key.split('-')[2], 10);
+        const sName = state.shifts[d.shiftId] ? state.shifts[d.shiftId].name : 'Jornada';
+        const holidayName = getHolidayName(key, { showNational: state.showNationalHolidays !== false, customHolidays: state.customHolidays });
+        const plusTxt = plus > 0 ? ` (inc. +${plus}€ plus)` : '';
+        const rateTxt = r !== baseRate ? ` · ${r}€/h` : '';
 
-        if (h > 0 || ex > 0 || plus > 0 || tips > 0) {
-            hasDays = true;
-            const dayNum = parseInt(key.split('-')[2], 10);
-            const sName = state.shifts[d.shiftId] ? state.shifts[d.shiftId].name : 'Jornada';
-            const dayPay = (h * r) + (ex * exR) + plus;
-            const plusTxt = plus > 0 ? ` (inc. +${plus}€ plus)` : '';
-
-            const li = document.createElement('li');
-            li.className = 'worked-list__item';
-            li.innerHTML = `
-                <div class="worked-list__info" data-date="${key}" title="Toca para ver o editar este día en el calendario">
-                    <span class="worked-list__day-tag">Día ${dayNum}</span>
-                    <span class="worked-list__shift-name">· <strong>${sName}</strong> ${d.customText ? '(' + d.customText + ')' : ''}</span>
-                </div>
-                <div class="worked-list__actions">
-                    <strong class="worked-list__pay">${h + ex}h → ${dayPay.toFixed(2)} €${plusTxt}${tips > 0 ? ' + ' + tips.toFixed(2) + '€ bote' : ''}</strong>
-                    <button type="button" class="worked-list__btn-delete" data-date="${key}" data-day="${dayNum}" data-shift="${sName}" title="Eliminar este día de la nómina (no trabajado)" aria-label="Eliminar día ${dayNum} de la nómina">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                            <polyline points="3 6 5 6 21 6"></polyline>
-                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                            <line x1="10" y1="11" x2="10" y2="17"></line>
-                            <line x1="14" y1="11" x2="14" y2="17"></line>
-                        </svg>
-                    </button>
-                </div>
-            `;
-            listEl.appendChild(li);
-        }
+        const li = document.createElement('li');
+        li.className = 'worked-list__item';
+        li.innerHTML = `
+            <div class="worked-list__info" data-date="${key}" title="Toca para ver o editar este día en el calendario">
+                <span class="worked-list__day-tag">Día ${dayNum}</span>
+                <span class="worked-list__shift-name">· <strong>${escapeHtml(sName)}</strong> ${d.customText ? '(' + escapeHtml(d.customText) + ')' : ''}${holidayName ? ` <span class="holiday-tag">🎉 ${escapeHtml(holidayName)}</span>` : ''}</span>
+            </div>
+            <div class="worked-list__actions">
+                <strong class="worked-list__pay">${h + ex}h${rateTxt} → ${dayPay.toFixed(2)} €${plusTxt}${tips > 0 ? ' + ' + tips.toFixed(2) + '€ bote' : ''}</strong>
+                <button type="button" class="worked-list__btn-delete" data-date="${key}" data-day="${dayNum}" data-shift="${escapeHtml(sName)}" title="Eliminar este día de la nómina (no trabajado)" aria-label="Eliminar día ${dayNum} de la nómina">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="3 6 5 6 21 6"></polyline>
+                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                        <line x1="10" y1="11" x2="10" y2="17"></line>
+                        <line x1="14" y1="11" x2="14" y2="17"></line>
+                    </svg>
+                </button>
+            </div>
+        `;
+        listEl.appendChild(li);
     });
 
     if (!hasDays) {
@@ -98,14 +72,14 @@ export function renderWorkedDaysList(overrideRate = null, overrideExtraRate = nu
     }
 }
 
-export function removeWorkedDay(dateKey) {
+export async function removeWorkedDay(dateKey) {
     if (!state.daysData[dateKey]) return;
     const parts = dateKey.split('-');
     const dayNum = parseInt(parts[2], 10);
     const d = state.daysData[dateKey];
     const sName = state.shifts[d.shiftId]?.name || 'Jornada';
 
-    if (!confirm(`¿Eliminar el Día ${dayNum} (${sName}) de la nómina y ganancias?\n\nEste día no se contará como trabajado y se restarán sus horas y sueldo del mes.`)) {
+    if (!await confirmDialog(`¿Eliminar el Día ${dayNum} (${sName}) de la nómina y ganancias?\n\nEste día no se contará como trabajado y se restarán sus horas y sueldo del mes.`)) {
         return;
     }
 
@@ -132,7 +106,7 @@ export function removeWorkedDay(dateKey) {
     triggerRenderAll();
 }
 
-export function clearAllWorkedDaysMonth() {
+export async function clearAllWorkedDaysMonth() {
     const prefix = `${state.currentYear}-${String(state.currentMonth + 1).padStart(2, '0')}-`;
     const keys = Object.keys(state.daysData).filter(k => {
         if (!k.startsWith(prefix)) return false;
@@ -142,7 +116,7 @@ export function clearAllWorkedDaysMonth() {
 
     if (keys.length === 0) return;
 
-    if (!confirm(`¿Vaciar las ${keys.length} jornadas trabajadas registradas este mes en la nómina?\n\nSe pondrán a 0 horas y se desmarcarán los turnos trabajados.`)) {
+    if (!await confirmDialog(`¿Vaciar las ${keys.length} jornadas trabajadas registradas este mes en la nómina?\n\nSe pondrán a 0 horas y se desmarcarán los turnos trabajados.`)) {
         return;
     }
 
@@ -210,7 +184,7 @@ export function applyRatesToMonth() {
     let count = 0;
     Object.keys(state.daysData).filter(k => k.startsWith(prefix)).forEach(key => {
         const d = state.daysData[key];
-        d.hourlyRate = rate;
+        d.hourlyRate = resolveDayRate(d, state.shifts, rate);
         d.extraRate = exRate;
         count++;
     });
@@ -247,7 +221,7 @@ export function recalculateEarnings(extraFromMonth = null, plusFromMonth = null,
         const prefix = `${state.currentYear}-${String(state.currentMonth + 1).padStart(2, '0')}-`;
         Object.keys(state.daysData).filter(k => k.startsWith(prefix)).forEach(key => {
             const d = state.daysData[key];
-            d.hourlyRate = rate;
+            d.hourlyRate = resolveDayRate(d, state.shifts, rate);
             d.extraRate = exRate;
         });
         saveState();
@@ -271,10 +245,13 @@ export function recalculateEarnings(extraFromMonth = null, plusFromMonth = null,
     document.getElementById('statMonthTips').textContent = `${tips.toFixed(2)} €`;
     document.getElementById('statTotalMoney').textContent = `${totalReal.toFixed(2)} €`;
 
-    const plusLabel = plus > 0 ? ` + ${plus.toFixed(2)}€ pluses` : '';
+    const monthPrefix = `${state.currentYear}-${String(state.currentMonth + 1).padStart(2, '0')}-`;
+    const usesShiftRates = usesDayBreakdown && Object.keys(state.daysData).some(k => k.startsWith(monthPrefix) && isWorkedDay(state.daysData[k]) && resolveDayRate(state.daysData[k], state.shifts, rate) !== rate);
+    const holidayTxt = currentSummary.holidaysWorked > 0 ? ` (${currentSummary.holidaysWorked} festivo${currentSummary.holidaysWorked > 1 ? 's' : ''})` : '';
+    const plusLabel = plus > 0 ? ` + ${plus.toFixed(2)}€ pluses${holidayTxt}` : '';
     document.getElementById('earnedFormulaText').textContent = retentionPct > 0
         ? `Bruto ${gross.toFixed(2)}€ (-${retentionPct}% ret.)${plusLabel}`
-        : `${normalH}h base (${rate}€/h) + ${extraH}h extra (${exRate}€/h)${plusLabel}`;
+        : `${normalH}h base (${usesShiftRates ? 'tarifa según turno' : rate + '€/h'}) + ${extraH}h extra (${exRate}€/h)${plusLabel}`;
 
     updateGoalAndComparison(totalReal);
     renderWorkedDaysList(rate, exRate);
@@ -326,7 +303,7 @@ export function addWalletMovement(type, customAmount = null, customConcept = nul
     const category = customCategory || categorySelect.value || 'General';
 
     if (!amount || amount <= 0) {
-        alert('Introduce una cantidad mayor que 0 €.');
+        showToast('Introduce una cantidad mayor que 0 €.', 'error');
         return;
     }
 
@@ -362,11 +339,11 @@ export function renderWallet() {
         const li = document.createElement('li');
         li.className = 'worked-list__item';
         const isIn = item.type === 'IN';
-        const catBadge = item.category && item.category !== 'General' ? ` · ${item.category}` : '';
+        const catBadge = item.category && item.category !== 'General' ? ` · ${escapeHtml(item.category)}` : '';
         li.innerHTML = `
             <div>
-                <strong>${item.concept}</strong>
-                <div style="font-size:0.7rem; color:var(--text-secondary);">${item.date}${catBadge}</div>
+                <strong>${escapeHtml(item.concept)}</strong>
+                <div style="font-size:0.7rem; color:var(--text-secondary);">${escapeHtml(item.date)}${catBadge}</div>
             </div>
             <div style="display:flex; align-items:center;">
                 <span class="${isIn ? 'movement-amount--in' : 'movement-amount--out'}">${isIn ? '+' : '-'}${Number(item.amount).toFixed(2)} €</span>
@@ -411,7 +388,7 @@ export function renderFixedExpenses() {
         const li = document.createElement('li');
         li.className = 'worked-list__item';
         li.innerHTML = `
-            <span>${exp.name}</span>
+            <span>${escapeHtml(exp.name)}</span>
             <div>
                 <strong>-${Number(exp.amount).toFixed(2)} €</strong>
                 <button type="button" class="movement-delete-btn">&times;</button>
@@ -462,8 +439,8 @@ export function renderDebts() {
 
         li.innerHTML = `
             <div>
-                <strong>${item.person}</strong>${item.concept ? ` · ${item.concept}` : ''}
-                <div style="font-size:0.68rem; color:var(--text-secondary);">${item.date}</div>
+                <strong>${escapeHtml(item.person)}</strong>${item.concept ? ` · ${escapeHtml(item.concept)}` : ''}
+                <div style="font-size:0.68rem; color:var(--text-secondary);">${escapeHtml(item.date)}</div>
             </div>
             <div style="display:flex; align-items:center;">
                 <span class="${amountClass}">${Number(item.amount).toFixed(2)} €</span>
@@ -472,11 +449,11 @@ export function renderDebts() {
             </div>
         `;
 
-        li.querySelector('.debt-settle-btn').addEventListener('click', () => {
+        li.querySelector('.debt-settle-btn').addEventListener('click', async () => {
             const msg = isOweTab
                 ? `¿Has pagado ${Number(item.amount).toFixed(2)} € a ${item.person}?\n\nSe descontará de Mi Caja y se borrará la deuda.`
                 : `¿Te ha pagado ${item.person} ${Number(item.amount).toFixed(2)} €?\n\nSe sumará a Mi Caja y se borrará de la lista.`;
-            if (!confirm(msg)) return;
+            if (!await confirmDialog(msg)) return;
 
             const conceptTxt = isOweTab
                 ? `Deuda pagada a ${item.person}${item.concept ? ' (' + item.concept + ')' : ''}`
@@ -580,19 +557,27 @@ export function bindFinanceEvents() {
         recalculateEarnings();
     });
 
-    document.getElementById('btnConfigPin').addEventListener('click', () => {
+    document.getElementById('btnConfigPin').addEventListener('click', async () => {
+        const pinOpts = { type: 'password', inputMode: 'numeric', maxLength: 8 };
         if (state.statsPin) {
-            const cur = prompt('PIN actual:');
-            if (cur !== state.statsPin) return alert('PIN incorrecto.');
-            const next = prompt('Nuevo PIN de 4 dígitos (vacío para quitar):');
+            const cur = await promptDialog('PIN actual:', { ...pinOpts, title: 'Cambiar PIN' });
+            if (cur === null) return;
+            if (!await verifyPin(cur.trim(), state.statsPin)) return showToast('PIN incorrecto.', 'error');
+            const next = await promptDialog('Nuevo PIN de 4 a 8 dígitos (déjalo vacío para quitarlo):', { ...pinOpts, title: 'Cambiar PIN' });
             if (next === null) return;
-            state.statsPin = next.trim() || null;
+            const clean = next.trim();
+            if (clean && !/^\d{4,8}$/.test(clean)) return showToast('El PIN debe tener entre 4 y 8 números.', 'error');
+            state.statsPin = clean ? await hashPin(clean) : null;
             state.statsUnlocked = Boolean(state.statsPin);
+            showToast(clean ? 'PIN actualizado.' : 'PIN eliminado.', 'success');
         } else {
-            const p = prompt('Crea un PIN de 4 números:');
-            if (!p || !p.trim()) return;
-            state.statsPin = p.trim();
+            const p = await promptDialog('Crea un PIN de 4 a 8 números:', { ...pinOpts, title: 'Proteger Finanzas' });
+            if (p === null) return;
+            const clean = p.trim();
+            if (!/^\d{4,8}$/.test(clean)) return showToast('El PIN debe tener entre 4 y 8 números.', 'error');
+            state.statsPin = await hashPin(clean);
             state.statsUnlocked = true;
+            showToast('PIN creado.', 'success');
         }
         saveState();
         updatePinUI();
@@ -609,13 +594,13 @@ export function bindFinanceEvents() {
 
     document.getElementById('btnSyncMonthToWallet').addEventListener('click', () => {
         const summary = getMonthPayrollSummary(state.currentYear, state.currentMonth);
-        if (summary.realTotal <= 0) return alert('No hay ganancias acumuladas este mes.');
+        if (summary.realTotal <= 0) return showToast('No hay ganancias acumuladas este mes.', 'error');
         const months = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
         addWalletMovement('IN', summary.realTotal, `Nómina + Bote (${months[state.currentMonth]})`, 'General');
     });
 
-    document.getElementById('btnClearWallet').addEventListener('click', () => {
-        if (!confirm('¿Vaciar el historial de Mi Caja?')) return;
+    document.getElementById('btnClearWallet').addEventListener('click', async () => {
+        if (!await confirmDialog('¿Vaciar el historial de Mi Caja?', { danger: true, confirmText: 'Vaciar' })) return;
         state.walletMovements = [];
         saveState();
         triggerRenderAll();
@@ -635,7 +620,7 @@ export function bindFinanceEvents() {
     document.getElementById('btnPiggyDeposit').addEventListener('click', () => {
         const input = document.getElementById('piggyTransferInput');
         const amt = parseFloat(input.value);
-        if (!amt || amt <= 0) return alert('Introduce una cantidad para meter en la hucha.');
+        if (!amt || amt <= 0) return showToast('Introduce una cantidad para meter en la hucha.', 'error');
         state.piggySaved += amt;
         addWalletMovement('OUT', amt, `Apartado a Hucha: ${state.piggyTitle}`, 'General');
         input.value = '';
@@ -646,7 +631,7 @@ export function bindFinanceEvents() {
     document.getElementById('btnPiggyWithdraw').addEventListener('click', () => {
         const input = document.getElementById('piggyTransferInput');
         const amt = parseFloat(input.value);
-        if (!amt || amt <= 0 || amt > state.piggySaved) return alert('Cantidad no válida.');
+        if (!amt || amt <= 0 || amt > state.piggySaved) return showToast('Cantidad no válida.', 'error');
         state.piggySaved -= amt;
         addWalletMovement('IN', amt, `Retirado de Hucha: ${state.piggyTitle}`, 'General');
         input.value = '';
@@ -659,7 +644,7 @@ export function bindFinanceEvents() {
         const amtEl = document.getElementById('fixedExpenseAmount');
         const name = nameEl.value.trim();
         const amount = parseFloat(amtEl.value);
-        if (!name || !amount || amount <= 0) return alert('Escribe un nombre y cantidad.');
+        if (!name || !amount || amount <= 0) return showToast('Escribe un nombre y cantidad.', 'error');
         state.fixedExpenses.push({ id: 'F_' + Date.now(), name, amount });
         nameEl.value = '';
         amtEl.value = '';
@@ -667,9 +652,9 @@ export function bindFinanceEvents() {
         renderFixedExpenses();
     });
 
-    document.getElementById('btnApplyFixedExpenses').addEventListener('click', () => {
-        if (state.fixedExpenses.length === 0) return alert('Añade primero algún gasto fijo.');
-        if (!confirm('¿Descontar todos los gastos fijos de tu saldo ahora?')) return;
+    document.getElementById('btnApplyFixedExpenses').addEventListener('click', async () => {
+        if (state.fixedExpenses.length === 0) return showToast('Añade primero algún gasto fijo.', 'error');
+        if (!await confirmDialog('¿Descontar todos los gastos fijos de tu saldo ahora?')) return;
         state.fixedExpenses.forEach(exp => {
             const cat = exp.name.toLowerCase().includes('gym') ? 'Gym / Suplementos' : 'General';
             addWalletMovement('OUT', exp.amount, `Gasto fijo: ${exp.name}`, cat);
@@ -700,7 +685,7 @@ export function bindFinanceEvents() {
         const amount = parseFloat(amountEl.value);
 
         if (!person || !amount || amount <= 0) {
-            alert('Escribe el nombre de la persona y una cantidad mayor que 0 €.');
+            showToast('Escribe el nombre de la persona y una cantidad mayor que 0 €.', 'error');
             return;
         }
 

@@ -7,6 +7,7 @@ import {
     triggerRenderAll,
     triggerSwitchTab
 } from './state.js';
+import { showToast, confirmDialog, escapeHtml } from './utils.js';
 
 // Plantillas predefinidas para crear turnos rápidamente con 1 toque
 export const SHIFT_TEMPLATES = [
@@ -123,10 +124,10 @@ export function renderShiftsConfigList() {
         row.innerHTML = `
             <div class="shift-row-item__left">
                 <div class="shift-color-swatch" style="background:${shift.color}; color:${shift.textColor || getContrastText(shift.color)};">
-                    ${shift.short}
+                    ${escapeHtml(shift.short)}
                 </div>
                 <div>
-                    <strong>${shift.name}</strong>
+                    <strong>${escapeHtml(shift.name)}</strong>
                     <div style="font-size:0.72rem; color:var(--text-secondary);">${shift.defaultHours}h · Entrada ${shift.startTime} · Alarma ${shift.alarmTime}</div>
                     ${econBadge}
                 </div>
@@ -258,7 +259,7 @@ function updatePatternSummary() {
         const s = state.shifts[sId] || state.shifts.NONE;
         const color = s.id !== 'NONE' ? s.color : 'transparent';
         return `<span class="pattern-sum-pill" style="border-left: 4px solid ${color};">
-            <strong>${count}x</strong> ${s.name}
+            <strong>${count}x</strong> ${escapeHtml(s.name)}
         </span>`;
     }).join('');
 
@@ -300,7 +301,7 @@ export function renderPatternGenerator() {
             btn.style.backgroundColor = 'var(--bg-card)';
             btn.style.color = 'var(--text-secondary)';
         }
-        btn.innerHTML = `<span class="pattern-add-plus">+</span><strong>${shift.short}</strong> <span>${shift.id === 'NONE' ? 'Vacío' : shift.name}</span>`;
+        btn.innerHTML = `<span class="pattern-add-plus">+</span><strong>${escapeHtml(shift.short)}</strong> <span>${shift.id === 'NONE' ? 'Vacío' : escapeHtml(shift.name)}</span>`;
         btn.addEventListener('click', () => {
             state.patternSequence.push(shift.id);
             saveState();
@@ -362,15 +363,15 @@ export function renderPatternGenerator() {
     updatePatternSummary();
 }
 
-function applyPatternToCalendar() {
+async function applyPatternToCalendar() {
     if (state.patternSequence.length === 0) {
-        alert('Añade al menos un turno a tu ciclo o selecciona una plantilla rápida.');
+        showToast('Añade al menos un turno a tu ciclo o selecciona una plantilla rápida.', 'error');
         return;
     }
 
     const startVal = document.getElementById('patternStartDate').value;
     if (!startVal) {
-        alert('Por favor selecciona una fecha de inicio.');
+        showToast('Por favor selecciona una fecha de inicio.', 'error');
         return;
     }
 
@@ -391,7 +392,7 @@ function applyPatternToCalendar() {
     const startStr = `${String(sd).padStart(2, '0')}/${String(sm).padStart(2, '0')}/${sy}`;
     const endStr = `${String(endDate.getDate()).padStart(2, '0')}/${String(endDate.getMonth() + 1).padStart(2, '0')}/${endDate.getFullYear()}`;
 
-    if (!confirm(`¿Aplicar este ciclo de ${cycleLen} días durante ${totalDaysToFill} jornadas?\n\n📅 Del ${startStr} al ${endStr}\n\nLos turnos de esos días en el calendario se actualizarán automáticamente.`)) {
+    if (!await confirmDialog(`¿Aplicar este ciclo de ${cycleLen} días durante ${totalDaysToFill} jornadas?\n\n📅 Del ${startStr} al ${endStr}\n\nLos turnos de esos días en el calendario se actualizarán automáticamente.`)) {
         return;
     }
 
@@ -497,9 +498,9 @@ export function bindShiftEvents() {
         document.getElementById('shiftConfigModal').classList.remove('modal--open');
     });
 
-    document.getElementById('btnDeleteShiftType').addEventListener('click', () => {
+    document.getElementById('btnDeleteShiftType').addEventListener('click', async () => {
         if (state.editingShiftId && state.editingShiftId !== 'NONE') {
-            if (!confirm(`¿Eliminar el turno "${state.shifts[state.editingShiftId]?.name}"?`)) return;
+            if (!await confirmDialog(`¿Eliminar el turno "${state.shifts[state.editingShiftId]?.name}"?`, { danger: true, confirmText: 'Eliminar' })) return;
             delete state.shifts[state.editingShiftId];
             state.patternSequence = state.patternSequence.filter(pid => pid !== state.editingShiftId);
             saveState();
