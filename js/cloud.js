@@ -280,6 +280,7 @@ async function handleVerifiedUserSession(user) {
         }
 
         localStorage.setItem('shifterpro_synced_uid', user.uid);
+        if (isGoogleUser(user)) fillProfileFromGoogle(user);
         setSyncLabel(`Sincronizado automáticamente · ${formatNowTime()}`);
     } catch (err) {
         console.error('Error en sincronización inicial:', err);
@@ -315,6 +316,13 @@ function getSpanishAuthError(code) {
         case 'auth/email-already-in-use': return 'Este correo ya tiene una cuenta creada. Pulsa "Iniciar sesión aquí".';
         case 'auth/weak-password': return 'La contraseña debe tener al menos 6 caracteres.';
         case 'auth/too-many-requests': return 'Demasiados intentos seguidos. Espera un minuto e inténtalo de nuevo.';
+        case 'auth/popup-closed-by-user':
+        case 'auth/cancelled-popup-request': return 'Has cerrado la ventana de Google antes de terminar.';
+        case 'auth/popup-blocked': return 'El navegador ha bloqueado la ventana de Google. Permite las ventanas emergentes e inténtalo de nuevo.';
+        case 'auth/account-exists-with-different-credential': return 'Ya existe una cuenta con este correo. Entra con tu correo y contraseña.';
+        case 'auth/unauthorized-domain': return 'Este dominio no está autorizado para entrar con Google. Añádelo en Firebase → Authentication → Settings → Authorized domains.';
+        case 'auth/operation-not-allowed': return 'El inicio de sesión con Google no está activado en Firebase.';
+        case 'auth/network-request-failed': return 'Sin conexión. Revisa tu internet e inténtalo de nuevo.';
         default: return 'No se pudo completar la operación (' + code + ').';
     }
 }
@@ -336,6 +344,68 @@ export function clearSessionTimestamp() {
     localStorage.removeItem(SESSION_TIME_KEY);
 }
 
+// Rellena nombre y foto con los datos de Google si el perfil todavía está vacío
+function fillProfileFromGoogle(user) {
+    if (!user) return;
+    let changed = false;
+    if (!state.profile.name.trim() && user.displayName) {
+        state.profile.name = user.displayName;
+        changed = true;
+    }
+    if (!state.profile.avatar && user.photoURL) {
+        state.profile.avatar = user.photoURL;
+        changed = true;
+    }
+    if (changed) {
+        saveState();
+        updateProfileUI();
+    }
+}
+
+function isGoogleUser(user) {
+    return !!user && (user.providerData || []).some(p => p && p.providerId === 'google.com');
+}
+
+async function signInWithGoogle(ctx, button) {
+    const errBox = document.getElementById(`${ctx}GoogleErrorMsg`);
+    if (errBox) errBox.style.display = 'none';
+    if (!fbAuth) return showToast('Error cargando el servicio de cuentas.', 'error');
+
+    const provider = new window.firebase.auth.GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+    const label = button.querySelector('.btn-google__label');
+    const originalText = label ? label.textContent : '';
+    button.disabled = true;
+    if (label) label.textContent = 'Conectando con Google...';
+
+    try {
+        updateSessionTimestamp();
+        const cred = await fbAuth.signInWithPopup(provider);
+        fillProfileFromGoogle(cred.user);
+        // onAuthStateChanged se encarga de cerrar la pantalla y sincronizar
+    } catch (err) {
+        if (err && (err.code === 'auth/popup-blocked' || err.code === 'auth/operation-not-supported-in-this-environment')) {
+            // Sin ventanas emergentes (p. ej. app instalada): se usa redirección a Google
+            try {
+                await fbAuth.signInWithRedirect(provider);
+                return;
+            } catch (redirectErr) {
+                err = redirectErr;
+            }
+        }
+        if (!fbAuth.currentUser) clearSessionTimestamp();
+        if (err && (err.code === 'auth/popup-closed-by-user' || err.code === 'auth/cancelled-popup-request')) return;
+        console.error('Error entrando con Google:', err);
+        if (errBox) {
+            errBox.textContent = getSpanishAuthError(err && err.code);
+            errBox.style.display = 'block';
+        }
+    } finally {
+        button.disabled = false;
+        if (label) label.textContent = originalText;
+    }
+}
+
 export function initCloudSync() {
     registerCloudSaveHook(pushToCloud);
     updateProfileUI();
@@ -346,6 +416,20 @@ export function initCloudSync() {
     } catch (e) {
         console.warn('Persistencia de autenticación:', e);
     }
+
+    // Vuelta de la redirección a Google (cuando no se pudo usar ventana emergente)
+    fbAuth.getRedirectResult()
+        .then((result) => {
+            if (result && result.user) fillProfileFromGoogle(result.user);
+        })
+        .catch((err) => {
+            console.error('Error al volver de Google:', err);
+            const errBox = document.getElementById('loginGoogleErrorMsg');
+            if (errBox) {
+                errBox.textContent = getSpanishAuthError(err && err.code);
+                errBox.style.display = 'block';
+            }
+        });
 
     // Si no hay sesión válida registrada en la última semana, pedir login obligatorio
     if (!isSessionValid()) {
@@ -415,6 +499,7 @@ export function bindCloudEvents() {
         document.getElementById('regErrorMsg').style.display = 'none';
         document.getElementById('loginErrorMsg').style.display = 'none';
         document.getElementById('verifyStatusMsg').style.display = 'none';
+        document.querySelectorAll('[id$="GoogleErrorMsg"]').forEach(el => { el.style.display = 'none'; });
 
         if (currentUser && currentUser.emailVerified) {
             updateProfileUI();
@@ -427,6 +512,11 @@ export function bindCloudEvents() {
     });
 
     document.getElementById('btnCloseAuthScreen').addEventListener('click', closeAuthScreen);
+
+    // Botones "Continuar con Google" (pantallas de Inicio de sesión y Registro)
+    document.querySelectorAll('[data-google-signin]').forEach(btn => {
+        btn.addEventListener('click', () => signInWithGoogle(btn.dataset.googleSignin, btn));
+    });
 
     // Cambiar entre pantalla exclusiva de Registro y pantalla exclusiva de Login
     document.getElementById('btnGoToLoginView').addEventListener('click', () => {
