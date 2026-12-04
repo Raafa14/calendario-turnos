@@ -1,7 +1,7 @@
 // Service worker de ShifterPro: la app funciona sin conexión y carga al instante.
 // Estrategia: archivos propios "network-first" (siempre la última versión si hay red,
 // copia guardada si no la hay) y librerías externas versionadas "cache-first".
-const CACHE_VERSION = 'shifterpro-v43';
+const CACHE_VERSION = 'shifterpro-v44';
 const APP_SHELL = [
     './',
     './index.html',

@@ -35,3 +35,10 @@ GitHub Actions ejecuta `lint` y `test` en cada push y pull request.
 ## Publicar una versión nueva
 
 Sube `CACHE_VERSION` en `sw.js` y `APP_VERSION` en `js/state.js`. Ya no hace falta añadir `?v=N` a los archivos.
+
+## Inicio de sesión con Google
+
+La app permite entrar con Google (Firebase Authentication). Para que funcione hay que, una sola vez:
+
+1. Firebase Console → proyecto `shifterpro-rafa` → **Authentication → Sign-in method** → **Google** → Activar, elegir correo de asistencia y Guardar.
+2. **Authentication → Settings → Authorized domains**: añadir el dominio donde se publica la app (por ejemplo `raafa14.github.io`). `localhost` ya viene autorizado.

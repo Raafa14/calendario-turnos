@@ -437,6 +437,56 @@ select option {
     border-radius: 999px;
 }
 
+/* BOTÓN "CONTINUAR CON GOOGLE" (sigue las pautas de marca de Google) */
+.btn-google {
+    width: 100%;
+    min-height: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 10px 16px;
+    border-radius: 12px;
+    border: 1px solid #747775;
+    background: #ffffff;
+    color: #1f1f1f;
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
+}
+
+.btn-google:hover { background: #f8fafd; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18); }
+.btn-google:active { transform: scale(0.99); }
+.btn-google:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.btn-google:disabled { opacity: 0.6; cursor: wait; }
+
+.btn-google__logo { width: 20px; height: 20px; flex-shrink: 0; }
+
+:root[data-theme="dark"] .btn-google { background: #131314; color: #e3e3e3; border-color: #8e918f; }
+:root[data-theme="dark"] .btn-google:hover { background: #1e1f20; }
+
+.auth-divider {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 16px 0 14px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-secondary);
+}
+
+.auth-divider::before,
+.auth-divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border-color);
+}
+
 /* BARRA DE MES */
 .month-bar {
     display: flex;
