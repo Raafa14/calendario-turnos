@@ -13,7 +13,7 @@ import { getDayCycleStatus } from './cycle.js';
 import { getHolidayName } from './payroll.js';
 
 export function renderCalendar() {
-    const months = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'];
+    const months = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
     document.getElementById('currentMonthLabel').textContent = `${months[state.currentMonth]} ${state.currentYear}`;
 
     const grid = document.getElementById('calendarGrid');
@@ -248,7 +248,7 @@ function markHoliday(cell, dateKey) {
 export function paintCell(cellEl, dayNumber, info, explicitDateKey) {
     try {
         cellEl.innerHTML = '';
-        cellEl.classList.remove('day-cell--dual');
+        cellEl.classList.remove('day-cell--dual', 'day-cell--chip', 'day-cell--filled');
         const dKey = explicitDateKey || formatDateKey(state.currentYear, state.currentMonth, dayNumber);
         const shift = (info && state.shifts && state.shifts[info.shiftId]) ? state.shifts[info.shiftId] : (state.shifts?.NONE || { id: 'NONE', name: 'Ninguno', short: '-', color: '#ffffff' });
 
@@ -400,16 +400,22 @@ export function paintCell(cellEl, dayNumber, info, explicitDateKey) {
 
     let bgColor = '';
     let txtColor = '';
+    const hasCustomText = Boolean(info && info.customText && info.customText.trim() !== '');
+    const showsText = hasCustomText && (Boolean(info.prioritizeText) || !hasShiftLetter);
+    // Modo ficha: turno sin color personalizado ni texto → celda neutra con el turno como ficha de color
+    const chipMode = hasShiftLetter && !showsText && !(info && info.useCustomColor && info.customBgColor);
+    cellEl.classList.toggle('day-cell--chip', chipMode);
     if (info && info.useCustomColor && info.customBgColor) {
         bgColor = info.customBgColor;
         txtColor = getContrastText(bgColor);
-    } else if (shift && shift.id !== 'NONE') {
+    } else if (shift && shift.id !== 'NONE' && !chipMode) {
         bgColor = shift.color;
         txtColor = shift.textColor || getContrastText(shift.color);
     }
 
     cellEl.style.backgroundColor = bgColor;
     cellEl.style.color = txtColor;
+    cellEl.classList.toggle('day-cell--filled', Boolean(bgColor));
 
     const top = document.createElement('div');
     top.className = 'day-cell__top';
@@ -489,6 +495,10 @@ export function paintCell(cellEl, dayNumber, info, explicitDateKey) {
             letterSpan.style.fontSize = '1.08rem';
         }
         letterSpan.textContent = txt;
+        if (chipMode) {
+            letterSpan.style.backgroundColor = shift.color;
+            letterSpan.style.color = shift.textColor || getContrastText(shift.color);
+        }
         middle.appendChild(letterSpan);
     }
     cellEl.appendChild(middle);
