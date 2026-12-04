@@ -1,17 +1,9 @@
 import { state, saveState, formatDateKey, formatNowTime, triggerRenderAll, triggerSwitchTab } from './state.js';
+import { showToast, promptDialog, escapeHtml } from './utils.js';
 
 let editingTaskId = null;
 let editDraftPriority = 'medium';
 
-function escapeHtml(str) {
-    if (!str) return '';
-    return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;');
-}
 
 function getTaskPriority(task) {
     if (task.priority) return task.priority;
@@ -303,10 +295,10 @@ function renderProNotes() {
             setTimeout(() => { e.target.textContent = 'Copiar'; }, 1200);
         });
 
-        card.querySelector('[data-act="edit"]').addEventListener('click', () => {
-            const newTitle = prompt('Título de la nota:', note.title);
+        card.querySelector('[data-act="edit"]').addEventListener('click', async () => {
+            const newTitle = await promptDialog('Título de la nota:', { title: 'Editar nota', defaultValue: note.title });
             if (newTitle === null) return;
-            const newBody = prompt('Contenido de la nota:', note.content);
+            const newBody = await promptDialog('Contenido de la nota:', { title: 'Editar nota', defaultValue: note.content, multiline: true });
             if (newBody === null) return;
             note.title = newTitle.trim() || 'Nota sin título';
             note.content = newBody.trim();
@@ -525,7 +517,7 @@ export function bindTaskEvents() {
 
             const newText = document.getElementById('editTaskTextInput').value.trim();
             if (!newText) {
-                alert('El título de la tarea no puede estar vacío.');
+                showToast('El título de la tarea no puede estar vacío.', 'error');
                 return;
             }
 
@@ -557,7 +549,7 @@ export function bindTaskEvents() {
 
         const title = titleEl.value.trim();
         const content = bodyEl.value.trim();
-        if (!content && !title) return alert('Escribe un título o contenido para la nota.');
+        if (!content && !title) return showToast('Escribe un título o contenido para la nota.', 'error');
 
         const now = new Date();
         const stamp = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')} · ${formatNowTime()}`;

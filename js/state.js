@@ -1,4 +1,4 @@
-export const APP_VERSION = 'v0.9.0 Beta';
+export const APP_VERSION = 'v0.10.0 Beta';
 export const STORAGE_KEY = 'shifterpro_v6_data';
 export const LEGACY_KEYS = ['shifterpro_v5_data', 'shifterpro_v4_data'];
 
@@ -62,6 +62,10 @@ export const state = {
     extraRate: 12,
     retentionPercent: 0,
     monthlyGoal: 1200,
+    holidayPlus: 0,
+    showNationalHolidays: true,
+    customHolidays: {},
+    reminders: { enabled: false, time: '21:00' },
     statsPin: null,
     statsUnlocked: false,
     walletSubTab: 'CAJA',
@@ -129,6 +133,10 @@ export function getSerializableState() {
         extraRate: state.extraRate,
         retentionPercent: state.retentionPercent,
         monthlyGoal: state.monthlyGoal,
+        holidayPlus: state.holidayPlus,
+        showNationalHolidays: state.showNationalHolidays !== false,
+        customHolidays: state.customHolidays,
+        reminders: state.reminders,
         statsPin: state.statsPin,
         walletMovements: state.walletMovements,
         piggyTitle: state.piggyTitle,
@@ -183,6 +191,10 @@ export function applyParsedState(p) {
     state.extraRate = p.extraRate ?? 12;
     state.retentionPercent = p.retentionPercent ?? 0;
     state.monthlyGoal = p.monthlyGoal ?? 1200;
+    state.holidayPlus = Number(p.holidayPlus) || 0;
+    state.showNationalHolidays = p.showNationalHolidays !== false;
+    state.customHolidays = (p.customHolidays && typeof p.customHolidays === 'object') ? p.customHolidays : {};
+    state.reminders = { enabled: Boolean(p.reminders?.enabled), time: p.reminders?.time || '21:00' };
     state.statsPin = p.statsPin || null;
     state.walletMovements = p.walletMovements || [];
     state.piggyTitle = p.piggyTitle || 'Ahorro / Viaje';

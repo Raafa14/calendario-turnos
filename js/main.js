@@ -9,8 +9,12 @@ import {
     registerRenderAllHook,
     registerSwitchTabHook
 } from './state.js';
+import { showToast, confirmDialog, promptDialog, hashPin, verifyPin, escapeHtml } from './utils.js';
 
 import { initCloudSync, bindCloudEvents, updateProfileUI } from './cloud.js';
+import { buildIcs } from './ics.js';
+import { bindYearSummaryEvents } from './yearly.js';
+import { remindersSupported, requestReminderPermission, startReminderLoop, checkReminder } from './reminders.js';
 import {
     renderCalendar,
     renderTomorrowBanner,
@@ -19,7 +23,7 @@ import {
     changeMonth,
     toggleBatchMode,
     bindCalendarEvents
-} from './calendar.js?v=40';
+} from './calendar.js';
 
 import {
     renderStats,
@@ -29,7 +33,7 @@ import {
     renderDebts,
     updatePinUI,
     bindFinanceEvents
-} from './finance.js?v=40';
+} from './finance.js';
 
 import { renderGymView, bindGymEvents } from './gym.js';
 import { renderCycleView, bindCycleEvents } from './cycle.js';
@@ -90,10 +94,108 @@ function initSettingsModal() {
     const toggleCycle = document.getElementById('settingToggleCycle');
     const toggleGym = document.getElementById('settingToggleGym');
 
+    const toggleHolidays = document.getElementById('settingToggleHolidays');
+    const holidayPlusInput = document.getElementById('settingHolidayPlus');
+    const toggleReminders = document.getElementById('settingToggleReminders');
+    const reminderTimeInput = document.getElementById('settingReminderTime');
+    const reminderNote = document.getElementById('reminderSupportNote');
+
+    function renderCustomHolidays() {
+        const list = document.getElementById('customHolidayList');
+        if (!list) return;
+        const entries = Object.entries(state.customHolidays || {}).sort(([a], [b]) => a.localeCompare(b));
+        list.innerHTML = entries.length
+            ? entries.map(([date, name]) => {
+                const [y, m, d] = date.split('-');
+                return `<li><span><strong>${d}/${m}/${y}</strong> · ${escapeHtml(name)}</span><button type="button" data-date="${escapeHtml(date)}" aria-label="Quitar festivo ${escapeHtml(name)}">&times;</button></li>`;
+            }).join('')
+            : '<li><span>No has añadido festivos locales.</span></li>';
+    }
+
+    function updateReminderNote() {
+        if (!reminderNote) return;
+        if (!remindersSupported()) {
+            reminderNote.textContent = 'Tu navegador no admite notificaciones. En iPhone, instala la app en la pantalla de inicio (Compartir → Añadir a inicio) para poder usarlas.';
+        } else if (Notification.permission === 'denied') {
+            reminderNote.textContent = 'Las notificaciones están bloqueadas para ShifterPro. Actívalas en los ajustes del navegador.';
+        } else {
+            reminderNote.textContent = 'El aviso llega mientras la app esté abierta o en segundo plano, o al abrirla después de esa hora.';
+        }
+    }
+
     function syncCheckboxes() {
         if (toggleCycle) toggleCycle.checked = state.cycle?.enabled !== false;
         if (toggleGym) toggleGym.checked = state.gymEnabled !== false;
+        if (toggleHolidays) toggleHolidays.checked = state.showNationalHolidays !== false;
+        if (holidayPlusInput) holidayPlusInput.value = state.holidayPlus || '';
+        if (toggleReminders) toggleReminders.checked = Boolean(state.reminders?.enabled);
+        if (reminderTimeInput) reminderTimeInput.value = state.reminders?.time || '21:00';
+        renderCustomHolidays();
+        updateReminderNote();
     }
+
+    if (toggleHolidays) toggleHolidays.addEventListener('change', () => {
+        state.showNationalHolidays = toggleHolidays.checked;
+        saveState();
+        renderAll();
+    });
+
+    if (holidayPlusInput) holidayPlusInput.addEventListener('input', () => {
+        state.holidayPlus = Math.max(0, parseFloat(holidayPlusInput.value) || 0);
+        saveState();
+        renderAll();
+    });
+
+    const btnAddHoliday = document.getElementById('btnAddCustomHoliday');
+    if (btnAddHoliday) btnAddHoliday.addEventListener('click', () => {
+        const dateEl = document.getElementById('customHolidayDate');
+        const nameEl = document.getElementById('customHolidayName');
+        const date = dateEl.value;
+        const name = nameEl.value.trim() || 'Festivo local';
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return showToast('Elige la fecha del festivo.', 'error');
+        state.customHolidays = { ...(state.customHolidays || {}), [date]: name };
+        dateEl.value = '';
+        nameEl.value = '';
+        saveState();
+        renderCustomHolidays();
+        renderAll();
+        showToast('Festivo añadido.', 'success');
+    });
+
+    const holidayList = document.getElementById('customHolidayList');
+    if (holidayList) holidayList.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-date]');
+        if (!btn) return;
+        const next = { ...(state.customHolidays || {}) };
+        delete next[btn.dataset.date];
+        state.customHolidays = next;
+        saveState();
+        renderCustomHolidays();
+        renderAll();
+    });
+
+    if (toggleReminders) toggleReminders.addEventListener('change', async () => {
+        if (toggleReminders.checked) {
+            const perm = await requestReminderPermission();
+            if (perm !== 'granted') {
+                toggleReminders.checked = false;
+                updateReminderNote();
+                return showToast(perm === 'unsupported' ? 'Este navegador no admite notificaciones.' : 'Necesitas permitir las notificaciones para activar el aviso.', 'error');
+            }
+        }
+        state.reminders = { ...(state.reminders || {}), enabled: toggleReminders.checked, time: reminderTimeInput?.value || '21:00' };
+        saveState();
+        updateReminderNote();
+        if (state.reminders.enabled) {
+            showToast(`Te avisaremos a las ${state.reminders.time} del turno del día siguiente.`, 'success');
+            checkReminder();
+        }
+    });
+
+    if (reminderTimeInput) reminderTimeInput.addEventListener('change', () => {
+        state.reminders = { ...(state.reminders || {}), time: reminderTimeInput.value || '21:00' };
+        saveState();
+    });
 
     function openModal() {
         syncCheckboxes();
@@ -185,12 +287,18 @@ function renderAll() {
     try { renderPatternGenerator(); } catch (e) { console.error('renderPatternGenerator:', e); }
 }
 
-function switchTab(targetTabId) {
+async function switchTab(targetTabId) {
     if (targetTabId === 'walletView' && state.statsPin && !state.statsUnlocked) {
-        const entered = prompt('Introduce tu PIN de 4 dígitos:');
-        if (entered !== state.statsPin) {
-            if (entered !== null) alert('PIN incorrecto.');
+        const entered = await promptDialog('Introduce tu PIN de 4 dígitos:', { title: '🔒 Finanzas protegidas', type: 'password', inputMode: 'numeric', maxLength: 8 });
+        if (entered === null) return;
+        if (!await verifyPin(entered.trim(), state.statsPin)) {
+            showToast('PIN incorrecto.', 'error');
             return;
+        }
+        // Migra PINs antiguos guardados en texto plano a hash
+        if (!String(state.statsPin).startsWith('sha256:')) {
+            state.statsPin = await hashPin(entered.trim());
+            saveState();
         }
         state.statsUnlocked = true;
         updatePinUI();
@@ -234,8 +342,8 @@ function bindGlobalEvents() {
         renderAll();
     });
 
-    document.getElementById('btnClearMonth').addEventListener('click', () => {
-        if (!confirm('¿Vaciar todos los días de este mes?')) return;
+    document.getElementById('btnClearMonth').addEventListener('click', async () => {
+        if (!await confirmDialog('¿Vaciar todos los días de este mes?', { danger: true, confirmText: 'Vaciar' })) return;
         const prefix = `${state.currentYear}-${String(state.currentMonth + 1).padStart(2, '0')}-`;
         Object.keys(state.daysData).forEach(k => { if (k.startsWith(prefix)) delete state.daysData[k]; });
         state.createdIphoneAlarms = [];
@@ -259,19 +367,23 @@ function bindGlobalEvents() {
         const file = e.target.files[0];
         if (!file) return;
         const reader = new FileReader();
-        reader.onload = (ev) => {
+        reader.onload = async (ev) => {
             try {
                 const parsed = JSON.parse(ev.target.result);
-                if (!parsed.daysData) return alert('Archivo no válido.');
+                if (!parsed || typeof parsed !== 'object' || !parsed.daysData || typeof parsed.daysData !== 'object') {
+                    return showToast('Archivo no válido.', 'error');
+                }
+                const ok = await confirmDialog('Se reemplazarán todos los datos actuales por los de la copia. ¿Continuar?', { title: 'Restaurar copia', confirmText: 'Restaurar', danger: true });
+                if (!ok) return;
                 applyParsedState(parsed);
                 saveState();
                 applyTheme();
                 updatePinUI();
                 updateProfileUI();
                 renderAll();
-                alert('Copia restaurada.');
+                showToast('Copia restaurada.', 'success');
             } catch {
-                alert('Error leyendo archivo.');
+                showToast('Error leyendo archivo.', 'error');
             }
         };
         reader.readAsText(file);
@@ -280,18 +392,8 @@ function bindGlobalEvents() {
 
     document.getElementById('btnExportICS').addEventListener('click', () => {
         const keys = Object.keys(state.daysData);
-        if (!keys.length) return alert('No hay turnos guardados.');
-        let ics = 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//ShifterPro//ES\r\n';
-        keys.forEach(k => {
-            const d = state.daysData[k];
-            if (!d || (d.shiftId === 'NONE' && !d.customText)) return;
-            const sName = state.shifts[d.shiftId] ? state.shifts[d.shiftId].name : 'Turno';
-            const cleanDate = k.replace(/-/g, '');
-            const timeStr = (d.alarmEnabled && d.alarmTime) ? d.alarmTime : (d.startTime || '08:00');
-            const dtStart = `${cleanDate}T${timeStr.replace(':', '')}00`;
-            ics += `BEGIN:VEVENT\r\nSUMMARY:${sName} ${d.customText || ''}\r\nDTSTART:${dtStart}\r\nEND:VEVENT\r\n`;
-        });
-        ics += 'END:VCALENDAR';
+        if (!keys.length) return showToast('No hay turnos guardados.', 'error');
+        const ics = buildIcs(state.daysData, state.shifts);
         const a = document.createElement('a');
         a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
         a.download = 'shifterpro_turnos.ics';
@@ -323,6 +425,7 @@ document.addEventListener('DOMContentLoaded', () => {
     bindShiftEvents();
     initSettingsModal();
     initLegalModal();
+    bindYearSummaryEvents();
     applyModuleVisibility();
 
     document.querySelectorAll('.app-version-text').forEach(el => {
@@ -331,4 +434,27 @@ document.addEventListener('DOMContentLoaded', () => {
 
     initCloudSync();
     renderAll();
+    registerServiceWorker();
+    startReminderLoop();
 });
+
+function registerServiceWorker() {
+    if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    const register = () => {
+        navigator.serviceWorker.register('./sw.js').then(reg => {
+            // Cuando hay una versión nueva lista, avisa para recargar
+            reg.addEventListener('updatefound', () => {
+                const worker = reg.installing;
+                if (!worker) return;
+                worker.addEventListener('statechange', () => {
+                    if (worker.state === 'activated' && hadController) {
+                        showToast('ShifterPro se ha actualizado. Recarga para ver la nueva versión.', 'success', 6000);
+                    }
+                });
+            });
+        }).catch(err => console.warn('Service worker no registrado:', err));
+    };
+    if (document.readyState === 'complete') register();
+    else window.addEventListener('load', register);
+}

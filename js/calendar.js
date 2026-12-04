@@ -7,8 +7,10 @@ import {
     formatDateKey,
     triggerRenderAll
 } from './state.js';
+import { showToast, confirmDialog, escapeHtml } from './utils.js';
 
 import { getDayCycleStatus } from './cycle.js';
+import { getHolidayName } from './payroll.js';
 
 export function renderCalendar() {
     const months = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'];
@@ -40,6 +42,7 @@ export function renderCalendar() {
         if (prevDateKey === todayKey) cell.classList.add('day-cell--today');
 
         paintCell(cell, prevDay, prevInfo, prevDateKey);
+        markHoliday(cell, prevDateKey);
 
         cell.addEventListener('click', () => {
             // Navega directamente al mes anterior y abre la casilla para editar/crear
@@ -83,6 +86,7 @@ export function renderCalendar() {
         }
 
         paintCell(cell, day, info, dateKey);
+        markHoliday(cell, dateKey);
         cell.addEventListener('click', () => {
             if (state.isBatchMode) {
                 toggleBatchDate(dateKey, cell);
@@ -110,6 +114,7 @@ export function renderCalendar() {
             if (nextDateKey === todayKey) cell.classList.add('day-cell--today');
 
             paintCell(cell, nextDay, nextInfo, nextDateKey);
+        markHoliday(cell, nextDateKey);
 
             cell.addEventListener('click', () => {
                 // Navega directamente al mes siguiente y abre la casilla para editar/crear
@@ -183,9 +188,9 @@ function renderCalendarSummaryAndUpcoming() {
         if (hasShift) details.push(`${shift.name} (${info.startTime || shift.startTime})`);
         if (info?.alarmEnabled && info?.alarmTime) details.push(`⏰ ${info.alarmTime}`);
         if (info?.customText) details.push(info.customText);
-        const subText = details.length > 0 ? details.join(' · ') : 'Sin actividad programada';
+        const subText = details.length > 0 ? escapeHtml(details.join(' · ')) : 'Sin actividad programada';
 
-        const gymPill = (state.gymEnabled !== false && info?.workoutGroup) ? `<span class="gym-pill">${info.workoutGroup}</span>` : '';
+        const gymPill = (state.gymEnabled !== false && info?.workoutGroup) ? `<span class="gym-pill">${escapeHtml(info.workoutGroup)}</span>` : '';
 
         row.innerHTML = `
             <div class="upcoming-row__left">
@@ -216,7 +221,7 @@ export function renderTomorrowBanner() {
         const shiftName = state.shifts[info.shiftId] ? state.shifts[info.shiftId].name : 'Jornada';
         const alarmTxt = info.alarmEnabled ? ` · Alarma ${info.alarmTime}` : '';
         const gymTxt = (state.gymEnabled !== false && info.workoutGroup) ? ` · Gym: ${info.workoutGroup}` : '';
-        banner.innerHTML = `<strong>Mañana (${shiftName}):</strong> Entrada ${info.startTime}${alarmTxt}${gymTxt}`;
+        banner.innerHTML = `<strong>Mañana (${escapeHtml(shiftName)}):</strong> Entrada ${escapeHtml(info.startTime || state.shifts[info.shiftId]?.startTime || "")}${escapeHtml(alarmTxt)}${escapeHtml(gymTxt)}`;
     } else {
         banner.innerHTML = `<span>Mañana sin turno ni alarma programada</span>`;
     }
@@ -230,6 +235,14 @@ export function getAdaptedFontSize(customText, requestedSize) {
     if (len <= 8) return base > 15 ? 15 : base;
     if (len <= 14) return Math.min(base, 13);
     return Math.min(base, 11);
+}
+
+function markHoliday(cell, dateKey) {
+    const name = getHolidayName(dateKey, { showNational: state.showNationalHolidays !== false, customHolidays: state.customHolidays });
+    if (!name) return;
+    cell.classList.add('day-cell--holiday');
+    cell.title = `🎉 Festivo: ${name}` + (cell.title ? `\n${cell.title}` : '');
+    cell.setAttribute('aria-label', `${dateKey}, festivo: ${name}`);
 }
 
 export function paintCell(cellEl, dayNumber, info, explicitDateKey) {
@@ -302,6 +315,7 @@ export function paintCell(cellEl, dayNumber, info, explicitDateKey) {
         topRow.appendChild(topLeft);
 
         const dayNumSpan = document.createElement('span');
+        dayNumSpan.className = 'day-cell__num';
         dayNumSpan.textContent = dayNumber;
         topRow.appendChild(dayNumSpan);
 
@@ -438,6 +452,7 @@ export function paintCell(cellEl, dayNumber, info, explicitDateKey) {
     top.appendChild(topLeft);
 
     const dayNumSpan = document.createElement('span');
+    dayNumSpan.className = 'day-cell__num';
     dayNumSpan.textContent = dayNumber;
     top.appendChild(dayNumSpan);
 
@@ -514,7 +529,7 @@ export function paintCell(cellEl, dayNumber, info, explicitDateKey) {
     cellEl.appendChild(bottom);
     } catch (cellErr) {
         console.error('Error rendering cell:', dayNumber, cellErr);
-        cellEl.innerHTML = `<div class="day-cell__top"><span>${dayNumber}</span></div>`;
+        cellEl.innerHTML = `<div class="day-cell__top"><span class="day-cell__num">${dayNumber}</span></div>`;
     }
 }
 
@@ -534,8 +549,8 @@ function renderShiftCardsInModal() {
         }
 
         btn.innerHTML = `
-            <span class="shift-card-btn__short">${shift.short}</span>
-            <span class="shift-card-btn__name">${shift.name}</span>
+            <span class="shift-card-btn__short">${escapeHtml(shift.short)}</span>
+            <span class="shift-card-btn__name">${escapeHtml(shift.name)}</span>
         `;
 
         btn.addEventListener('click', () => {
@@ -1170,7 +1185,7 @@ function updateLivePreview() {
         : `${totalToday.toFixed(2)} €`;
 }
 
-function triggerIphoneAlarmPrompt(dateKey, data) {
+async function triggerIphoneAlarmPrompt(dateKey, data) {
     if (!data.alarmEnabled || !data.alarmTime) return;
     if (state.createdIphoneAlarms.includes(data.alarmTime)) return;
 
@@ -1179,7 +1194,7 @@ function triggerIphoneAlarmPrompt(dateKey, data) {
         ? state.shifts[data.shiftId].name
         : 'Turno';
 
-    const ok = confirm(`⏰ Has activado una alarma a las ${data.alarmTime} (${shiftName} - ${d}/${m}/${y}).\n\n¿Quieres añadirla a la app Reloj de tu iPhone? (Solo se creará una vez para esta hora)`);
+    const ok = await confirmDialog(`Has activado una alarma a las ${data.alarmTime} (${shiftName} - ${d}/${m}/${y}).\n\n¿Quieres añadirla a la app Reloj de tu iPhone? (Solo se creará una vez para esta hora)`, { title: '⏰ Alarma', confirmText: 'Añadir', cancelText: 'Ahora no' });
     if (!ok) return;
 
     state.createdIphoneAlarms.push(data.alarmTime);
@@ -1339,7 +1354,7 @@ function renderBatchShiftButtons() {
             btn.style.backgroundColor = 'var(--bg-card)';
             btn.style.color = 'var(--text-secondary)';
         }
-        btn.innerHTML = `<strong>${shift.short}</strong> <span>${shift.id === 'NONE' ? 'Vacío' : shift.name}</span>`;
+        btn.innerHTML = `<strong>${escapeHtml(shift.short)}</strong> <span>${shift.id === 'NONE' ? 'Vacío' : escapeHtml(shift.name)}</span>`;
         btn.title = `Asignar ${shift.name} a los días seleccionados`;
         btn.addEventListener('click', () => {
             batchApplyShift(shift.id);
@@ -1350,7 +1365,7 @@ function renderBatchShiftButtons() {
 
 function batchApplyShift(shiftId) {
     if (state.batchSelectedDates.length === 0) {
-        alert('Por favor selecciona primero los días en el calendario pulsando sobre las casillas.');
+        showToast('Por favor selecciona primero los días en el calendario pulsando sobre las casillas.', 'error');
         return;
     }
     const shift = state.shifts[shiftId] || state.shifts.NONE;
@@ -1391,13 +1406,13 @@ function batchApplyShift(shiftId) {
     showBatchToast(`✓ Turno "${shift.name}" aplicado a ${count} días`);
 }
 
-function batchDeleteShifts() {
+async function batchDeleteShifts() {
     if (state.batchSelectedDates.length === 0) {
-        alert('Por favor selecciona primero los días en el calendario que quieras borrar.');
+        showToast('Por favor selecciona primero los días en el calendario que quieras borrar.', 'error');
         return;
     }
     const count = state.batchSelectedDates.length;
-    if (!confirm(`¿Vaciar y borrar todos los turnos y notas de los ${count} días seleccionados?`)) {
+    if (!await confirmDialog(`¿Vaciar y borrar todos los turnos y notas de los ${count} días seleccionados?`, { danger: true, confirmText: 'Vaciar' })) {
         return;
     }
 

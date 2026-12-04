@@ -1,0 +1,15 @@
+rules_version = '2';
+// Reglas recomendadas para ShifterPro: cada usuario solo puede leer y escribir su propio documento,
+// y solo con el correo verificado. Publícalas en Firebase Console → Firestore → Reglas.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{userId} {
+      allow read, write: if request.auth != null
+                         && request.auth.uid == userId
+                         && request.auth.token.email_verified == true;
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

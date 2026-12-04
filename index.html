@@ -2,14 +2,17 @@
 <html lang="es" data-theme="dark">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#090d16">
+    <meta name="description" content="ShifterPro: organiza tus turnos, horas, nómina y tareas en un solo calendario.">
+    <link rel="manifest" href="manifest.json">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="ShifterPro">
     <title>ShifterPro</title>
-    <link rel="icon" type="image/png" href="icono.png?v=1">
-    <link rel="apple-touch-icon" href="icono.png?v=1">
-    <link rel="stylesheet" href="styles.css?v=40">
+    <link rel="icon" type="image/png" href="icono.png">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <link rel="stylesheet" href="styles.css">
 </head>
 <body>
     <div class="app">
@@ -22,14 +25,14 @@
                 </div>
 
                 <div class="header__actions">
-                    <button type="button" id="btnOpenSettings" class="icon-btn" title="Ajustes de módulos (Flo, Gym...)">
+                    <button type="button" id="btnOpenSettings" class="icon-btn" title="Ajustes de módulos (Flo, Gym...)" aria-label="Ajustes de módulos (Flo, Gym...)">
                         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                             <circle cx="12" cy="12" r="3"></circle>
                             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
                         </svg>
                     </button>
 
-                    <button type="button" id="btnThemeToggle" class="icon-btn" title="Cambiar tema claro/oscuro">
+                    <button type="button" id="btnThemeToggle" class="icon-btn" title="Cambiar tema claro/oscuro" aria-label="Cambiar tema claro/oscuro">
                         <svg id="iconMoon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
                         </svg>
@@ -46,7 +49,7 @@
                         </svg>
                     </button>
 
-                    <button type="button" id="btnAuthAccount" class="header-auth-btn" title="Registrarse o ver perfil">
+                    <button type="button" id="btnAuthAccount" class="header-auth-btn" title="Registrarse o ver perfil" aria-label="Registrarse o ver perfil">
                         <img id="headerUserAvatar" class="header-auth-btn__avatar" src="" alt="Avatar" style="display:none;">
                         <svg id="headerUserIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
@@ -109,7 +112,7 @@
                     <button type="button" class="task-pill-btn" data-cal-filter="GYM">Gym</button>
                     <button type="button" class="task-pill-btn" data-cal-filter="NOTES">Notas</button>
                 </div>
-                <button type="button" id="btnToggleBatchMode" class="btn-batch-mode" title="Seleccionar varios días para crear o borrar turnos">
+                <button type="button" id="btnToggleBatchMode" class="btn-batch-mode" title="Seleccionar varios días para crear o borrar turnos" aria-label="Seleccionar varios días para crear o borrar turnos">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
                         <polyline points="9 11 12 14 22 4"></polyline>
                         <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
@@ -192,7 +195,7 @@
         <!-- VISTA 2: MI CAJA + GANANCIAS -->
         <section id="walletView" class="view">
             <div class="panel-card">
-                <div class="panel-card__header" style="margin-bottom: 8px;">
+                <div class="panel-card__header u-mb-8">
                     <div>
                         <h3 class="panel-card__title">Finanzas</h3>
                         <p class="panel-card__desc">Control de saldo, nómina, hucha y deudas</p>
@@ -241,7 +244,7 @@
                         </div>
                     </div>
 
-                    <div class="calc-box__field" style="margin-top: 8px;">
+                    <div class="calc-box__field u-mt-8">
                         <input type="text" id="walletConceptInput" placeholder="Concepto (Ej: Compra, Gasolina, Cena...)">
                     </div>
 
@@ -290,7 +293,7 @@
                             <span class="sub-box__title">Gastos Fijos Mensuales</span>
                             <strong id="fixedExpensesTotalLabel" style="font-size: 0.82rem; color: var(--danger);">0.00 €/mes</strong>
                         </div>
-                        <div class="piggy-controls" style="margin-top:0;">
+                        <div class="piggy-controls u-mt-0">
                             <input type="text" id="fixedExpenseName" placeholder="Ej: Cuota Gym, Móvil...">
                             <input type="number" id="fixedExpenseAmount" step="1" min="0" placeholder="€" style="max-width: 82px;">
                             <button type="button" id="btnAddFixedExpense" class="btn btn--sm btn--primary">+</button>
@@ -313,7 +316,7 @@
                             <button type="button" id="debtTabOwed" class="debt-tab-btn">Me deben</button>
                         </div>
 
-                        <div class="calc-box__row" style="margin-top: 8px;">
+                        <div class="calc-box__row u-mt-8">
                             <div class="calc-box__field">
                                 <input type="text" id="debtPersonInput" placeholder="Persona (Ej: Carlos)">
                             </div>
@@ -336,7 +339,7 @@
                     </div>
 
                     <div class="wallet-history-header">
-                        <h4 class="panel-card__subtitle" style="margin:0;">Historial de movimientos</h4>
+                        <h4 class="panel-card__subtitle u-m-0">Historial de movimientos</h4>
                         <button type="button" id="btnClearWallet" class="wallet-clear-link">Limpiar historial</button>
                     </div>
                     <ul id="walletMovementsList" class="worked-list"></ul>
@@ -362,8 +365,8 @@
                     </div>
 
                     <!-- TARJETA 1: CONFIGURACIÓN DE TARIFAS Y HORAS DEL MES -->
-                    <div class="sub-box rate-calculator-box" style="margin-top:12px;">
-                        <div class="sub-box__header" style="margin-bottom:8px;">
+                    <div class="sub-box rate-calculator-box u-mt-12">
+                        <div class="sub-box__header u-mb-8">
                             <span class="sub-box__title">⚙️ Tarifas y Horas del Mes</span>
                         </div>
 
@@ -382,7 +385,7 @@
                             </div>
                         </div>
 
-                        <div class="calc-box__row" style="margin-top:10px;">
+                        <div class="calc-box__row u-mt-10">
                             <div class="calc-box__field">
                                 <label>Horas base mes</label>
                                 <input type="number" id="calcTotalHoursInput" step="0.5" min="0">
@@ -393,7 +396,7 @@
                             </div>
                         </div>
 
-                        <div class="calc-box__row" style="margin-top: 8px;">
+                        <div class="calc-box__row u-mt-8">
                             <div class="calc-box__field">
                                 <label>Tarifa extra (€/h)</label>
                                 <input type="number" id="extraRateInput" step="0.5" min="0">
@@ -413,9 +416,13 @@
                         </button>
                     </div>
 
+                    <button type="button" id="btnOpenYearSummary" class="btn btn--outline year-summary-open-btn">
+                        📊 Ver resumen anual
+                    </button>
+
                     <!-- TARJETA 2 (APARTADO EN DIFERENTE DIV): RESUMEN DE LO GANADO Y DESGLOSE -->
-                    <div class="sub-box earnings-summary-box" style="margin-top:14px;">
-                        <div class="sub-box__header" style="margin-bottom:10px;">
+                    <div class="sub-box earnings-summary-box u-mt-14">
+                        <div class="sub-box__header u-mb-10">
                             <span class="sub-box__title" style="display:inline-flex; align-items:center; gap:8px;">
                                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--accent); flex-shrink:0;">
                                     <rect x="2" y="6" width="20" height="12" rx="2"></rect>
@@ -441,7 +448,7 @@
                             </div>
                         </div>
 
-                        <div class="earned-banner" style="margin-top:12px;">
+                        <div class="earned-banner u-mt-12">
                             <div>
                                 <span class="earned-banner__label">TOTAL REAL DEL MES</span>
                                 <span id="earnedFormulaText" class="earned-banner__sub">0h base + 0h extra</span>
@@ -449,10 +456,10 @@
                             <strong id="statTotalMoney" class="earned-banner__total">0.00 €</strong>
                         </div>
 
-                        <div style="margin-top:14px;">
+                        <div class="u-mt-14">
                             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                                <h4 class="panel-card__subtitle" style="margin:0;">Desglose por jornadas</h4>
-                                <button type="button" id="btnClearWorkedDaysMonth" class="wallet-clear-link" style="font-size:0.73rem; color:var(--text-secondary); background:transparent; border:none; cursor:pointer; text-decoration:underline; display:none;" title="Vaciar todos los turnos y horas trabajadas de este mes">
+                                <h4 class="panel-card__subtitle u-m-0">Desglose por jornadas</h4>
+                                <button type="button" id="btnClearWorkedDaysMonth" class="wallet-clear-link" style="font-size:0.73rem; color:var(--text-secondary); background:transparent; border:none; cursor:pointer; text-decoration:underline; display:none;" title="Vaciar todos los turnos y horas trabajadas de este mes" aria-label="Vaciar todos los turnos y horas trabajadas de este mes">
                                     Vaciar jornadas
                                 </button>
                             </div>
@@ -478,7 +485,7 @@
                 </div>
 
                 <div class="goal-card">
-                    <div class="goal-card__top" style="margin-bottom:6px;">
+                    <div class="goal-card__top u-mb-6">
                         <strong id="gymWeekCountText" style="font-size:0.86rem;">0 / 4 esta semana</strong>
                         <span id="gymMonthCountText" style="font-size:0.75rem; color:var(--text-secondary); font-weight:700;">0 entrenos este mes</span>
                     </div>
@@ -510,7 +517,7 @@
                         <span class="sub-box__title">Peso Corporal (kg)</span>
                         <span id="weightDiffStat" style="font-size:0.75rem; font-weight:800; color:var(--accent);">Sin registros</span>
                     </div>
-                    <div class="piggy-controls" style="margin-top:0;">
+                    <div class="piggy-controls u-mt-0">
                         <input type="number" id="bodyWeightInput" step="0.1" min="20" max="250" placeholder="Ej: 76.5">
                         <button type="button" id="btnLogWeight" class="btn btn--sm btn--primary">Anotar</button>
                     </div>
@@ -536,7 +543,7 @@
             <div class="tasks-pro-grid">
                 <!-- Columna 1: Tareas -->
                 <div class="panel-card">
-                    <div class="panel-card__header" style="margin-bottom:8px;">
+                    <div class="panel-card__header u-mb-8">
                         <div>
                             <h3 class="panel-card__title">Tareas y Recordatorios</h3>
                             <p class="panel-card__desc">Organiza tus pendientes y pásalos al calendario</p>
@@ -544,7 +551,7 @@
                         <span id="tasksProgressBadge" class="goal-percent-badge">0 / 0</span>
                     </div>
 
-                    <div class="goal-progress" style="margin-bottom:12px;">
+                    <div class="goal-progress u-mb-12">
                         <div id="tasksProgressBar" class="goal-progress__bar" style="width:0%;"></div>
                     </div>
 
@@ -562,15 +569,15 @@
                             <div class="task-priority-group">
                                 <span class="task-option-lbl">Prioridad:</span>
                                 <div class="task-priority-chips" id="taskPriorityChips">
-                                    <button type="button" class="task-priority-chip task-priority-chip--low" data-priority="low" title="No urgente (Verde)">
+                                    <button type="button" class="task-priority-chip task-priority-chip--low" data-priority="low" title="No urgente (Verde)" aria-label="No urgente (Verde)">
                                         <span class="chip-color-dot chip-color-dot--low"></span>
                                         <span>No urgente</span>
                                     </button>
-                                    <button type="button" class="task-priority-chip task-priority-chip--medium task-priority-chip--active" data-priority="medium" title="Hasta fecha límite (Naranja)">
+                                    <button type="button" class="task-priority-chip task-priority-chip--medium task-priority-chip--active" data-priority="medium" title="Hasta fecha límite (Naranja)" aria-label="Hasta fecha límite (Naranja)">
                                         <span class="chip-color-dot chip-color-dot--medium"></span>
                                         <span>Fecha límite</span>
                                     </button>
-                                    <button type="button" class="task-priority-chip task-priority-chip--high" data-priority="high" title="Urgente / Importante (Rojo)">
+                                    <button type="button" class="task-priority-chip task-priority-chip--high" data-priority="high" title="Urgente / Importante (Rojo)" aria-label="Urgente / Importante (Rojo)">
                                         <span class="chip-color-dot chip-color-dot--high"></span>
                                         <span>Urgente</span>
                                     </button>
@@ -593,7 +600,7 @@
                                     <label for="taskDueDateInput" class="task-option-lbl">📅 Fecha límite:</label>
                                     <div class="task-date-input-wrap">
                                         <input type="date" id="taskDueDateInput" class="task-composer__date-input" title="Fecha límite de entrega">
-                                        <button type="button" id="btnClearTaskDueDate" class="task-date-clear-btn" title="Quitar fecha" style="display:none;">&times;</button>
+                                        <button type="button" id="btnClearTaskDueDate" class="task-date-clear-btn" title="Quitar fecha" style="display:none;" aria-label="Quitar fecha">&times;</button>
                                     </div>
                                 </div>
                             </div>
@@ -622,13 +629,13 @@
                         </div>
                     </div>
 
-                    <div class="wallet-history-header" style="margin-top:14px;">
-                        <h4 class="panel-card__subtitle" style="margin:0;">Pendientes (<span id="tasksPendingCount">0</span>)</h4>
+                    <div class="wallet-history-header u-mt-14">
+                        <h4 class="panel-card__subtitle u-m-0">Pendientes (<span id="tasksPendingCount">0</span>)</h4>
                     </div>
                     <ul id="tasksPendingList" class="tasks-list"></ul>
 
-                    <div class="wallet-history-header" style="margin-top:14px;">
-                        <h4 class="panel-card__subtitle" style="margin:0;">Completadas (<span id="tasksCompletedCount">0</span>)</h4>
+                    <div class="wallet-history-header u-mt-14">
+                        <h4 class="panel-card__subtitle u-m-0">Completadas (<span id="tasksCompletedCount">0</span>)</h4>
                         <button type="button" id="btnClearCompletedTasks" class="wallet-clear-link">Limpiar hechas</button>
                     </div>
                     <ul id="tasksCompletedList" class="tasks-list tasks-list--completed"></ul>
@@ -637,7 +644,7 @@
                 <!-- Columna 2: Tablón de Notas Pro + Herramientas -->
                 <div class="tasks-pro-side">
                     <div class="panel-card">
-                        <div class="panel-card__header" style="margin-bottom:10px;">
+                        <div class="panel-card__header u-mb-10">
                             <div>
                                 <h3 class="panel-card__title">Bloc de Notas Pro</h3>
                                 <p class="panel-card__desc">Tarjetas fijadas, códigos, rutinas y apuntes</p>
@@ -659,11 +666,11 @@
                                 </select>
 
                                 <div class="note-color-dots" id="noteColorDots">
-                                    <button type="button" class="note-color-dot note-color-dot--active" data-note-color="emerald" style="background:#10b981;" title="Verde"></button>
-                                    <button type="button" class="note-color-dot" data-note-color="amber" style="background:#f59e0b;" title="Ámbar"></button>
-                                    <button type="button" class="note-color-dot" data-note-color="blue" style="background:#3b82f6;" title="Azul"></button>
-                                    <button type="button" class="note-color-dot" data-note-color="purple" style="background:#8b5cf6;" title="Morado"></button>
-                                    <button type="button" class="note-color-dot" data-note-color="rose" style="background:#f43f5e;" title="Rojo"></button>
+                                    <button type="button" class="note-color-dot note-color-dot--active" data-note-color="emerald" style="background:#10b981;" title="Verde" aria-label="Verde"></button>
+                                    <button type="button" class="note-color-dot" data-note-color="amber" style="background:#f59e0b;" title="Ámbar" aria-label="Ámbar"></button>
+                                    <button type="button" class="note-color-dot" data-note-color="blue" style="background:#3b82f6;" title="Azul" aria-label="Azul"></button>
+                                    <button type="button" class="note-color-dot" data-note-color="purple" style="background:#8b5cf6;" title="Morado" aria-label="Morado"></button>
+                                    <button type="button" class="note-color-dot" data-note-color="rose" style="background:#f43f5e;" title="Rojo" aria-label="Rojo"></button>
                                 </div>
 
                                 <button type="button" id="btnAddProNote" class="btn btn--sm btn--primary">+ Guardar nota</button>
@@ -678,8 +685,8 @@
                     </div>
 
                     <!-- Tarjeta de Copias de Seguridad y Herramientas (antes en la cabecera) -->
-                    <div class="panel-card" style="margin-top:14px;">
-                        <div class="panel-card__header" style="margin-bottom:10px;">
+                    <div class="panel-card u-mt-14">
+                        <div class="panel-card__header u-mb-10">
                             <div>
                                 <h3 class="panel-card__title">Copias de Seguridad y Datos</h3>
                                 <p class="panel-card__desc">Exporta tus turnos o gestiona respaldos locales</p>
@@ -715,7 +722,7 @@
                     <div class="sub-box__header">
                         <span class="sub-box__title">🔄 Generador de Patrones Rotativos</span>
                     </div>
-                    <p class="panel-card__desc" style="margin-bottom:12px;">
+                    <p class="panel-card__desc u-mb-12">
                         ¿Tienes turnos repetitivos (ej. Mañanas, Tardes, Noches y Libres)? Define tu ciclo de días y el calendario se rellenará solo automáticamente.
                     </p>
 
@@ -754,20 +761,20 @@
                         </div>
 
                         <!-- Botones de turnos individuales -->
-                        <div class="pattern-manual-add-box" style="margin-top:10px;">
+                        <div class="pattern-manual-add-box u-mt-10">
                             <span class="pattern-presets-lbl">O añade turnos paso a paso:</span>
                             <div id="patternShiftButtons" class="pattern-btns-grid"></div>
                         </div>
                     </div>
 
                     <!-- PASO 2 -->
-                    <div class="pattern-step" style="margin-top:12px;">
+                    <div class="pattern-step u-mt-12">
                         <div class="pattern-step__title">
                             <span class="step-num">2</span>
                             <strong>Tu secuencia del ciclo (<span id="patternLengthBadge">0</span> días):</strong>
                             <div style="margin-left:auto; display:flex; gap:6px;">
-                                <button type="button" id="btnPatternUndo" class="btn btn--sm btn--outline" title="Quitar el último">Deshacer</button>
-                                <button type="button" id="btnPatternClear" class="btn btn--sm btn--danger" title="Borrar todo">Limpiar</button>
+                                <button type="button" id="btnPatternUndo" class="btn btn--sm btn--outline" title="Quitar el último" aria-label="Quitar el último">Deshacer</button>
+                                <button type="button" id="btnPatternClear" class="btn btn--sm btn--danger" title="Borrar todo" aria-label="Borrar todo">Limpiar</button>
                             </div>
                         </div>
 
@@ -780,7 +787,7 @@
                     </div>
 
                     <!-- PASO 3 -->
-                    <div class="pattern-step" style="margin-top:12px;">
+                    <div class="pattern-step u-mt-12">
                         <div class="pattern-step__title">
                             <span class="step-num">3</span>
                             <strong>¿Desde qué día y durante cuánto tiempo?</strong>
@@ -812,7 +819,7 @@
                         </div>
 
                         <!-- Resumen en vivo -->
-                        <div id="patternLiveSummary" class="pattern-summary-card" style="margin-top:10px;"></div>
+                        <div id="patternLiveSummary" class="pattern-summary-card u-mt-10"></div>
 
                         <button type="button" id="btnApplyPattern" class="btn btn--primary" style="width:100%; margin-top:12px; font-weight:800; font-size:0.95rem; padding:12px;">
                             🚀 Aplicar ciclo al calendario
@@ -838,10 +845,10 @@
                 <div id="cycleDialCard" class="cycle-dial-card"></div>
 
                 <!-- 2. ALERTA DE COINCIDENCIAS CON TURNOS LABORALES -->
-                <div id="cycleShiftClashCard" style="margin-top:14px;"></div>
+                <div class="u-mt-14" id="cycleShiftClashCard"></div>
 
                 <!-- 3. REGISTRO DIARIO DE SÍNTOMAS Y ESTADO -->
-                <div class="sub-box" style="margin-top:14px;">
+                <div class="sub-box u-mt-14">
                     <div class="sub-box__header">
                         <span class="sub-box__title">Registro de Hoy y Síntomas</span>
                     </div>
@@ -849,7 +856,7 @@
                 </div>
 
                 <!-- 4. PREVISIÓN DE LOS PRÓXIMOS 3 CICLOS -->
-                <div class="sub-box" style="margin-top:14px;">
+                <div class="sub-box u-mt-14">
                     <div class="sub-box__header">
                         <span class="sub-box__title">Previsión de Próximos Ciclos</span>
                     </div>
@@ -857,11 +864,11 @@
                 </div>
 
                 <!-- 5. CONFIGURACIÓN DEL CICLO -->
-                <div class="sub-box" style="margin-top:14px;">
+                <div class="sub-box u-mt-14">
                     <div class="sub-box__header">
                         <span class="sub-box__title">Configuración de tu Ciclo</span>
                     </div>
-                    <div class="calc-box__row" style="margin-top:10px;">
+                    <div class="calc-box__row u-mt-10">
                         <div class="calc-box__field">
                             <label>Duración media del ciclo (días)</label>
                             <input type="number" id="cfgCycleLength" min="20" max="45" value="28">
@@ -871,7 +878,7 @@
                             <input type="number" id="cfgPeriodLength" min="2" max="10" value="5">
                         </div>
                     </div>
-                    <div class="calc-box__field" style="margin-top:10px;">
+                    <div class="calc-box__field u-mt-10">
                         <label>Fecha de la última menstruación:</label>
                         <input type="date" id="cfgLastPeriodDate">
                     </div>
@@ -981,7 +988,7 @@
         <div class="auth-fullscreen__body">
             <!-- A. VISTA EXCLUSIVA DE REGISTRO -->
             <div id="registerOnlyView" class="auth-card" style="display:none;">
-                <span class="modal__eyebrow" style="text-align:center;">NUEVA CUENTA SHIFTERPRO</span>
+                <span class="modal__eyebrow u-text-center">NUEVA CUENTA SHIFTERPRO</span>
                 <h2 class="auth-card__title">Crear cuenta</h2>
                 <p class="auth-card__desc">Regístrate para sincronizar tus turnos, finanzas, gym y notas entre ordenador y móvil.</p>
 
@@ -995,7 +1002,7 @@
                 </div>
 
                 <form id="registerForm">
-                    <div class="calc-box__row" style="margin-bottom:10px;">
+                    <div class="calc-box__row u-mb-10">
                         <div class="calc-box__field">
                             <label>Nombre o apodo</label>
                             <input type="text" id="regNameInput" required placeholder="Ej: Rafa">
@@ -1006,12 +1013,12 @@
                         </div>
                     </div>
 
-                    <div class="calc-box__field" style="margin-bottom:10px;">
+                    <div class="calc-box__field u-mb-10">
                         <label>Correo electrónico</label>
                         <input type="email" id="regEmailInput" required placeholder="tu@correo.com">
                     </div>
 
-                    <div class="calc-box__row" style="margin-bottom:12px;">
+                    <div class="calc-box__row u-mb-12">
                         <div class="calc-box__field">
                             <label>Contraseña (mín. 6)</label>
                             <input type="password" id="regPasswordInput" required minlength="6" placeholder="••••••">
@@ -1023,12 +1030,12 @@
                     </div>
 
                     <p style="font-size:0.72rem; color:var(--text-secondary); text-align:center; margin-bottom:10px;">
-                        Al registrarte aceptas el <button type="button" class="btn-open-legal-action auth-switch-link" style="font-size:inherit;">Aviso de Privacidad y Condiciones</button>
+                        Al registrarte aceptas el <button type="button" class="btn-open-legal-action auth-switch-link u-fs-inherit">Aviso de Privacidad y Condiciones</button>
                     </p>
 
                     <div id="regErrorMsg" class="auth-error-msg" style="display:none;"></div>
 
-                    <button type="submit" id="btnRegisterSubmit" class="btn btn--primary" style="width:100%; padding:12px;">
+                    <button type="submit" id="btnRegisterSubmit" class="btn btn--primary u-btn-block">
                         Registrarse y enviar correo de verificación
                     </button>
                 </form>
@@ -1041,24 +1048,24 @@
 
             <!-- B. VISTA EXCLUSIVA DE INICIO DE SESIÓN -->
             <div id="loginOnlyView" class="auth-card" style="display:block;">
-                <span class="modal__eyebrow" style="text-align:center;">ACCESO A TU NUBE</span>
+                <span class="modal__eyebrow u-text-center">ACCESO A TU NUBE</span>
                 <h2 class="auth-card__title">Iniciar sesión</h2>
                 <p class="auth-card__desc">Introduce tu correo y contraseña para cargar tu perfil y calendario sincronizado.</p>
 
                 <form id="loginForm">
-                    <div class="calc-box__field" style="margin-bottom:10px;">
+                    <div class="calc-box__field u-mb-10">
                         <label>Correo electrónico</label>
                         <input type="email" id="loginEmailInput" required placeholder="tu@correo.com">
                     </div>
 
-                    <div class="calc-box__field" style="margin-bottom:12px;">
+                    <div class="calc-box__field u-mb-12">
                         <label>Contraseña</label>
                         <input type="password" id="loginPasswordInput" required minlength="6" placeholder="••••••">
                     </div>
 
                     <div id="loginErrorMsg" class="auth-error-msg" style="display:none;"></div>
 
-                    <button type="submit" id="btnLoginSubmit" class="btn btn--primary" style="width:100%; padding:12px;">
+                    <button type="submit" id="btnLoginSubmit" class="btn btn--primary u-btn-block">
                         Entrar en mi cuenta
                     </button>
                 </form>
@@ -1073,7 +1080,7 @@
                 </div>
 
                 <div style="text-align:center; margin-top:14px; font-size:0.74rem;">
-                    <button type="button" class="btn-open-legal-action auth-switch-link" style="font-size:inherit;">
+                    <button type="button" class="btn-open-legal-action auth-switch-link u-fs-inherit">
                         ⚖️ Ver Aviso de Privacidad, Copyright y Condiciones
                     </button>
                 </div>
@@ -1105,7 +1112,7 @@
             <div id="authProfileView" class="auth-card auth-card--profile" style="display:none;">
                 <div class="auth-profile-badge">● Cuenta verificada y sincronizada en tiempo real</div>
                 <h2 class="auth-card__title">Mi Perfil de Usuario</h2>
-                <p id="profileEmailDisplay" class="auth-card__desc" style="margin-bottom:14px;">usuario@correo.com</p>
+                <p id="profileEmailDisplay" class="auth-card__desc u-mb-14">usuario@correo.com</p>
 
                 <div class="avatar-picker-row">
                     <div class="avatar-circle-box avatar-circle-box--lg">
@@ -1119,7 +1126,7 @@
                     <input type="file" id="inputProfileAvatar" accept="image/*" style="display:none;">
                 </div>
 
-                <div class="calc-box__row" style="margin-bottom:10px;">
+                <div class="calc-box__row u-mb-10">
                     <div class="calc-box__field">
                         <label>Nombre / Apodo</label>
                         <input type="text" id="profileNameInput" placeholder="Tu nombre">
@@ -1130,7 +1137,7 @@
                     </div>
                 </div>
 
-                <div class="calc-box__row" style="margin-bottom:10px;">
+                <div class="calc-box__row u-mb-10">
                     <div class="calc-box__field">
                         <label>Empresa / Centro</label>
                         <input type="text" id="profileCompanyInput" placeholder="Ej: Restaurante / Empresa">
@@ -1141,7 +1148,7 @@
                     </div>
                 </div>
 
-                <div class="calc-box__field" style="margin-bottom:14px;">
+                <div class="calc-box__field u-mb-14">
                     <label>Información / Estado personal</label>
                     <input type="text" id="profileBioInput" placeholder="Ej: Turnos rotativos + entrenamiento fuerza">
                 </div>
@@ -1173,7 +1180,7 @@
                     <span class="modal__eyebrow">CONFIGURAR JORNADA</span>
                     <h3 id="modalFullDateTitle" class="modal__title">Jueves, 12 de Noviembre</h3>
                 </div>
-                <button type="button" id="btnCloseDayModal" class="modal__close">&times;</button>
+                <button type="button" id="btnCloseDayModal" class="modal__close" aria-label="Cerrar">&times;</button>
             </div>
 
             <form id="dayForm">
@@ -1198,7 +1205,7 @@
 
                 <div class="gym-day-box" id="dayGymSection">
                     <div class="gym-day-box__top">
-                        <span class="section-block__label" style="margin:0;">Entrenamiento del día</span>
+                        <span class="section-block__label u-m-0">Entrenamiento del día</span>
                         <span id="gymTimeSuggestionHint" class="gym-time-hint">Ideal 17:30</span>
                     </div>
                     <div class="calc-box__row" style="margin-top:8px; align-items:center;">
@@ -1241,7 +1248,7 @@
                     </div>
                 </div>
 
-                <div class="calc-box__row" style="margin-bottom:8px;">
+                <div class="calc-box__row u-mb-8">
                     <div class="calc-box__field">
                         <label>Tarifa base (€/h)</label>
                         <input type="number" id="dayHourlyRate" step="0.5" min="0">
@@ -1252,7 +1259,7 @@
                     </div>
                 </div>
 
-                <div class="calc-box__row" style="margin-bottom:10px;">
+                <div class="calc-box__row u-mb-10">
                     <div class="calc-box__field">
                         <label>Plus turno (€)</label>
                         <input type="number" id="dayShiftPlus" step="1" min="0">
@@ -1295,7 +1302,7 @@
                     </div>
 
                     <div class="note-card__top">
-                        <span class="section-block__label" style="margin:0;">Actividad o Nota 1</span>
+                        <span class="section-block__label u-m-0">Actividad o Nota 1</span>
                         <span id="fontSizeBadge" class="size-badge">13 px</span>
                     </div>
                     <input type="text" id="dayCustomText" class="text-input" placeholder="Ej: Examen Inglés, Turno especial, Médico...">
@@ -1314,7 +1321,7 @@
                     <div id="secondEventBlock" class="second-event-card" style="display:none;">
                         <div class="second-event-card__header">
                             <span class="second-event-card__title">🎯 Actividad o Examen 2 (Separado con color propio)</span>
-                            <button type="button" id="btnRemoveSecondEvent" class="second-event-remove-btn" title="Quitar 2ª actividad" onclick="window.removeSecondEvent &amp;&amp; window.removeSecondEvent()">✕ Quitar</button>
+                            <button type="button" id="btnRemoveSecondEvent" class="second-event-remove-btn" title="Quitar 2ª actividad" onclick="window.removeSecondEvent &amp;&amp; window.removeSecondEvent()" aria-label="Quitar 2ª actividad">✕ Quitar</button>
                         </div>
                         <input type="text" id="daySecondaryText" class="text-input" placeholder="Ej: Examen VirtualBox, Reunión 17:00...">
 
@@ -1365,10 +1372,10 @@
                         <div class="sticker-custom-box">
                             <div class="sticker-custom-row">
                                 <input type="text" id="customEmojiInput" class="custom-emoji-input" placeholder="O escribe/pega cualquier emoji..." maxlength="8" title="Escribe o pega cualquier icono/emoji">
-                                <button type="button" id="btnOpenEmojiCatalog" class="btn btn--sm btn--primary sticker-catalog-btn" title="Ver todos los iconos disponibles">
+                                <button type="button" id="btnOpenEmojiCatalog" class="btn btn--sm btn--primary sticker-catalog-btn" title="Ver todos los iconos disponibles" aria-label="Ver todos los iconos disponibles">
                                     <span>🎨 Todos los iconos</span>
                                 </button>
-                                <button type="button" id="btnClearCustomSticker" class="btn btn--sm btn--ghost" title="Quitar icono">Quitar</button>
+                                <button type="button" id="btnClearCustomSticker" class="btn btn--sm btn--ghost" title="Quitar icono" aria-label="Quitar icono">Quitar</button>
                             </div>
                             <small class="sticker-hint-text">Elige un icono rápido, pulsa en "Todos los iconos" para ver cientos de emojis, o escribe/pega el que quieras.</small>
                         </div>
@@ -1409,7 +1416,7 @@
                     <span class="modal__eyebrow">PERSONALIZAR TURNO</span>
                     <h3 id="shiftModalTitle" class="modal__title">Editar Turno</h3>
                 </div>
-                <button type="button" id="btnCloseShiftModal" class="modal__close">&times;</button>
+                <button type="button" id="btnCloseShiftModal" class="modal__close" aria-label="Cerrar">&times;</button>
             </div>
 
             <!-- VISTA PREVIA EN VIVO DEL TURNO -->
@@ -1428,7 +1435,7 @@
             </div>
 
             <form id="shiftConfigForm">
-                <div class="calc-box__row" style="margin-bottom:10px;">
+                <div class="calc-box__row u-mb-10">
                     <div class="calc-box__field" style="flex:2;">
                         <label>Nombre del turno</label>
                         <input type="text" id="cfgShiftName" required placeholder="Ej: Mañana 7:00, Tarde, Noche...">
@@ -1443,9 +1450,9 @@
                     <span>Color del distintivo:</span>
                     <input type="color" id="cfgShiftColor" class="color-picker-mini" value="#fde047">
                 </div>
-                <div id="colorPaletteGrid" class="palette-grid" style="margin-bottom:12px;"></div>
+                <div id="colorPaletteGrid" class="palette-grid u-mb-12"></div>
 
-                <div class="calc-box__row" style="margin-bottom:10px;">
+                <div class="calc-box__row u-mb-10">
                     <div class="calc-box__field">
                         <label>Horas por jornada</label>
                         <input type="number" id="cfgShiftHours" step="0.5" min="0" value="8">
@@ -1460,7 +1467,7 @@
                     </div>
                 </div>
 
-                <div class="calc-box__row" style="margin-bottom:14px;">
+                <div class="calc-box__row u-mb-14">
                     <div class="calc-box__field">
                         <label>Tarifa propia (€/h, opc.)</label>
                         <input type="number" id="cfgShiftRate" step="0.5" min="0" placeholder="Usa general">
@@ -1487,10 +1494,10 @@
                     <span class="modal__eyebrow">PASAR AL CALENDARIO</span>
                     <h3 class="modal__title">Elegir fecha</h3>
                 </div>
-                <button type="button" id="btnCloseTaskCalModal" class="modal__close">&times;</button>
+                <button type="button" id="btnCloseTaskCalModal" class="modal__close" aria-label="Cerrar">&times;</button>
             </div>
             <p id="taskCalPreviewText" class="panel-card__desc" style="margin-bottom:10px; font-weight:700; color:var(--text-primary);"></p>
-            <div class="calc-box__field" style="margin-bottom:14px;">
+            <div class="calc-box__field u-mb-14">
                 <label>Selecciona el día del calendario:</label>
                 <input type="date" id="taskCalDateInput">
             </div>
@@ -1508,30 +1515,30 @@
                     <span class="modal__eyebrow">GESTIÓN DE TAREA</span>
                     <h3 class="modal__title">Editar Tarea</h3>
                 </div>
-                <button type="button" id="btnCloseEditTaskModal" class="modal__close">&times;</button>
+                <button type="button" id="btnCloseEditTaskModal" class="modal__close" aria-label="Cerrar">&times;</button>
             </div>
             <div class="modal__body" style="padding: 14px 16px;">
-                <div class="calc-box__field" style="margin-bottom: 12px;">
+                <div class="calc-box__field u-mb-12">
                     <label>Título o texto de la tarea:</label>
                     <input type="text" id="editTaskTextInput" class="text-input" placeholder="Nombre de la tarea...">
                 </div>
 
-                <div class="calc-box__field" style="margin-bottom: 12px;">
-                    <label class="task-option-lbl" style="margin-bottom:6px;">Prioridad:</label>
+                <div class="calc-box__field u-mb-12">
+                    <label class="task-option-lbl u-mb-6">Prioridad:</label>
                     <div class="task-priority-chips" id="editTaskPriorityChips">
-                        <button type="button" class="task-priority-chip task-priority-chip--low" data-priority="low" title="No urgente (Verde)">
+                        <button type="button" class="task-priority-chip task-priority-chip--low" data-priority="low" title="No urgente (Verde)" aria-label="No urgente (Verde)">
                             <span class="chip-color-dot chip-color-dot--low"></span> No urgente
                         </button>
-                        <button type="button" class="task-priority-chip task-priority-chip--medium" data-priority="medium" title="Hasta fecha límite (Naranja)">
+                        <button type="button" class="task-priority-chip task-priority-chip--medium" data-priority="medium" title="Hasta fecha límite (Naranja)" aria-label="Hasta fecha límite (Naranja)">
                             <span class="chip-color-dot chip-color-dot--medium"></span> Fecha límite
                         </button>
-                        <button type="button" class="task-priority-chip task-priority-chip--high" data-priority="high" title="Urgente / Importante (Rojo)">
+                        <button type="button" class="task-priority-chip task-priority-chip--high" data-priority="high" title="Urgente / Importante (Rojo)" aria-label="Urgente / Importante (Rojo)">
                             <span class="chip-color-dot chip-color-dot--high"></span> Urgente
                         </button>
                     </div>
                 </div>
 
-                <div class="calc-box__row" style="margin-bottom: 8px;">
+                <div class="calc-box__row u-mb-8">
                     <div class="calc-box__field">
                         <label>Categoría:</label>
                         <select id="editTaskCategorySelect" class="form-select">
@@ -1546,7 +1553,7 @@
                         <label for="editTaskDueDateInput">📅 Fecha límite entrega:</label>
                         <div class="task-date-input-wrap">
                             <input type="date" id="editTaskDueDateInput" class="task-date-input" title="Fecha límite de entrega">
-                            <button type="button" id="btnClearEditTaskDueDate" class="task-date-clear-btn" title="Quitar fecha límite" style="display:none;">&times;</button>
+                            <button type="button" id="btnClearEditTaskDueDate" class="task-date-clear-btn" title="Quitar fecha límite" style="display:none;" aria-label="Quitar fecha límite">&times;</button>
                         </div>
                     </div>
                 </div>
@@ -1566,7 +1573,7 @@
                     <span class="modal__eyebrow">PERSONALIZACIÓN DE CASILLA</span>
                     <h3 class="modal__title">🎨 Elige cualquier icono</h3>
                 </div>
-                <button type="button" id="btnCloseEmojiCatalog" class="modal__close">&times;</button>
+                <button type="button" id="btnCloseEmojiCatalog" class="modal__close" aria-label="Cerrar">&times;</button>
             </div>
             <div class="emoji-catalog-toolbar">
                 <input type="search" id="emojiSearchInput" class="emoji-search-input" placeholder="🔍 Buscar icono (ej: médico, coche, gym, fiesta, cena, viaje...)" autocomplete="off">
@@ -1599,12 +1606,12 @@
                     <span class="modal__eyebrow">CONFIGURACIÓN</span>
                     <h3 class="modal__title">⚙️ Ajustes de la App</h3>
                 </div>
-                <button type="button" id="btnCloseSettingsModal" class="modal__close">&times;</button>
+                <button type="button" id="btnCloseSettingsModal" class="modal__close" aria-label="Cerrar">&times;</button>
             </div>
 
             <div class="settings-section">
                 <span class="settings-section__title">Módulos y pestañas activas</span>
-                <p class="panel-card__desc" style="margin-bottom: 12px;">
+                <p class="panel-card__desc u-mb-12">
                     Personaliza qué módulos quieres tener activos. Si desactivas alguno, su pestaña desaparecerá de la barra inferior y sus datos quedarán ocultos sin borrarse.
                 </p>
 
@@ -1638,6 +1645,59 @@
                     </label>
                 </div>
 
+                <span class="settings-section__title settings-section__title--spaced">Festivos</span>
+
+                <div class="settings-toggle-card">
+                    <div class="settings-toggle-card__left">
+                        <span class="settings-icon">🎉</span>
+                        <div>
+                            <strong>Festivos nacionales (España)</strong>
+                            <p>Marca en rojo los festivos nacionales en el calendario.</p>
+                        </div>
+                    </div>
+                    <label class="switch-toggle" title="Mostrar festivos nacionales">
+                        <input type="checkbox" id="settingToggleHolidays" checked>
+                        <span class="switch-slider"></span>
+                    </label>
+                </div>
+
+                <label class="settings-field">
+                    <span>Plus por festivo trabajado (€ por día)</span>
+                    <input type="number" id="settingHolidayPlus" class="text-input" min="0" step="0.5" inputmode="decimal" placeholder="0">
+                </label>
+
+                <div class="settings-field">
+                    <span>Festivos locales o de tu comunidad</span>
+                    <div class="holiday-add-row">
+                        <input type="date" id="customHolidayDate" class="text-input" aria-label="Fecha del festivo">
+                        <input type="text" id="customHolidayName" class="text-input" maxlength="40" placeholder="Nombre (ej. San Juan)" aria-label="Nombre del festivo">
+                        <button type="button" id="btnAddCustomHoliday" class="btn btn--primary btn--sm">Añadir</button>
+                    </div>
+                    <ul id="customHolidayList" class="holiday-list"></ul>
+                </div>
+
+                <span class="settings-section__title settings-section__title--spaced">Recordatorios</span>
+
+                <div class="settings-toggle-card">
+                    <div class="settings-toggle-card__left">
+                        <span class="settings-icon">🔔</span>
+                        <div>
+                            <strong>Aviso del turno de mañana</strong>
+                            <p>Notificación la noche anterior con tu turno y hora de entrada.</p>
+                        </div>
+                    </div>
+                    <label class="switch-toggle" title="Activar recordatorios">
+                        <input type="checkbox" id="settingToggleReminders">
+                        <span class="switch-slider"></span>
+                    </label>
+                </div>
+
+                <label class="settings-field">
+                    <span>Hora del aviso</span>
+                    <input type="time" id="settingReminderTime" class="text-input" value="21:00">
+                </label>
+                <p id="reminderSupportNote" class="settings-hint"></p>
+
                 <div class="notice-box" style="margin-top: 8px; font-size: 0.73rem; color: var(--text-secondary); background: var(--bg-subtle); padding: 10px 12px; border-radius: 10px; border-left: 3px solid var(--accent); line-height: 1.4;">
                     💡 <em>Tus datos se guardan intactos aunque desactives un módulo; al volver a activarlo recuperarás todo al instante.</em>
                 </div>
@@ -1663,6 +1723,25 @@
         </div>
     </div>
 
+    <!-- MODAL: RESUMEN ANUAL -->
+    <div id="yearSummaryModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="yearSummaryTitle">
+        <div class="modal__dialog year-summary-dialog">
+            <div class="modal__header">
+                <div>
+                    <span class="modal__eyebrow">ESTADÍSTICAS</span>
+                    <h3 id="yearSummaryTitle" class="modal__title">📊 Resumen anual</h3>
+                </div>
+                <button type="button" id="btnCloseYearSummary" class="modal__close" aria-label="Cerrar">&times;</button>
+            </div>
+            <div class="year-summary-nav">
+                <button type="button" id="btnYearPrev" class="month-bar__arrow" aria-label="Año anterior">‹</button>
+                <strong id="yearSummaryYear">2026</strong>
+                <button type="button" id="btnYearNext" class="month-bar__arrow" aria-label="Año siguiente">›</button>
+            </div>
+            <div id="yearSummaryContent"></div>
+        </div>
+    </div>
+
     <!-- MODAL 5: AVISO LEGAL, PRIVACIDAD, COPYRIGHT & CONDICIONES -->
     <div id="legalModal" class="modal">
         <div class="modal__dialog" style="max-width: 620px;">
@@ -1671,7 +1750,7 @@
                     <span class="modal__eyebrow">TRANSPARENCIA & SEGURIDAD</span>
                     <h3 class="modal__title">⚖️ Aviso Legal, Privacidad & Términos</h3>
                 </div>
-                <button type="button" id="btnCloseLegalModal" class="modal__close">&times;</button>
+                <button type="button" id="btnCloseLegalModal" class="modal__close" aria-label="Cerrar">&times;</button>
             </div>
 
             <div class="legal-content-box">
@@ -1731,6 +1810,6 @@
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-    <script type="module" src="js/main.js?v=40"></script>
+    <script type="module" src="js/main.js"></script>
 </body>
 </html>

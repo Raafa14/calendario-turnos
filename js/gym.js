@@ -1,4 +1,5 @@
 import { state, saveState, formatDateKey } from './state.js';
+import { showToast, escapeHtml } from './utils.js';
 
 let timerInterval = null;
 let timerSecondsLeft = 90;
@@ -114,7 +115,7 @@ function renderWeightLogs() {
         const li = document.createElement('li');
         li.className = 'worked-list__item';
         li.innerHTML = `
-            <span>${item.date}</span>
+            <span>${escapeHtml(item.date)}</span>
             <div>
                 <strong>${item.weight} kg</strong>
                 <button type="button" class="movement-delete-btn">&times;</button>
@@ -137,7 +138,7 @@ function renderExercisesList() {
         const row = document.createElement('div');
         row.className = 'exercise-row';
         row.innerHTML = `
-            <span class="exercise-row__name">${ex.name}</span>
+            <span class="exercise-row__name">${escapeHtml(ex.name)}</span>
             <div class="exercise-row__controls">
                 <button type="button" class="stepper__btn" data-delta="-2.5">&minus;</button>
                 <span class="exercise-row__weight">${ex.weight} kg</span>
@@ -182,7 +183,7 @@ export function bindGymEvents() {
     document.getElementById('btnLogWeight').addEventListener('click', () => {
         const input = document.getElementById('bodyWeightInput');
         const w = parseFloat(input.value);
-        if (!w || w <= 0) return alert('Introduce tu peso en kg.');
+        if (!w || w <= 0) return showToast('Introduce tu peso en kg.', 'error');
         const now = new Date();
         const dateStr = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
         state.weightLogs.unshift({ id: 'KG_' + Date.now(), weight: w, date: dateStr });
@@ -196,7 +197,7 @@ export function bindGymEvents() {
         const weightEl = document.getElementById('newExerciseWeight');
         const name = nameEl.value.trim();
         const weight = parseFloat(weightEl.value) || 0;
-        if (!name) return alert('Escribe el nombre del ejercicio.');
+        if (!name) return showToast('Escribe el nombre del ejercicio.', 'error');
         state.exercises.push({ id: 'EX_' + Date.now(), name, weight });
         nameEl.value = '';
         weightEl.value = '';

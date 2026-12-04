@@ -9,6 +9,8 @@ import {
     registerCloudSaveHook,
     triggerRenderAll
 } from './state.js';
+import { showToast, confirmDialog, debounce } from './utils.js';
+import { computeDiff, isEmptyDiff, buildFirestoreUpdate, applyDiff, cloneData, same } from './syncdiff.js';
 
 const firebaseConfig = {
     apiKey: "AIzaSyD0scKnFJXER77flW5DURxxU4OyDW6o8uE",
@@ -26,6 +28,7 @@ let currentUser = null;
 let unsubscribeSnapshot = null;
 let isApplyingRemoteSnapshot = false;
 let pendingRegAvatarDataUrl = '';
+const SYNC_BASE_KEY = 'shifterpro_sync_base';
 
 if (typeof window.firebase !== 'undefined') {
     window.firebase.initializeApp(firebaseConfig);
@@ -147,22 +150,92 @@ function hasLocalUserData() {
            state.debts.length > 0;
 }
 
-function pushToCloud(payload) {
-    if (!fbDb || !currentUser || !currentUser.emailVerified || isApplyingRemoteSnapshot) return;
+let lastSynced = null;          // Últimos datos que sabemos que coinciden con la nube
+let pushInFlight = null;
 
-    pulseCloudDot();
-    fbDb.collection('users').doc(currentUser.uid).set({
-        ...payload,
-        updatedAt: Date.now()
-    }).then(() => {
-        const syncLabel = document.getElementById('lastSyncTimeLabel');
-        if (syncLabel) {
-            syncLabel.textContent = `Sincronizado automáticamente · ${formatNowTime()}`;
-        }
-    }).catch(err => {
-        console.error('Error sincronizando con la nube:', err);
-    });
+function setLastSynced(value) {
+    lastSynced = value;
+    try {
+        if (value) localStorage.setItem(SYNC_BASE_KEY, JSON.stringify(value));
+        else localStorage.removeItem(SYNC_BASE_KEY);
+    } catch (e) { /* almacenamiento lleno: no es crítico */ }
 }
+
+function stripMeta(data) {
+    const copy = cloneData(data);
+    delete copy.updatedAt;
+    return copy;
+}
+
+function setSyncLabel(text) {
+    const syncLabel = document.getElementById('lastSyncTimeLabel');
+    if (syncLabel) syncLabel.textContent = text;
+}
+
+function persistLocal() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(getSerializableState()));
+}
+
+function applyRemoteData(data) {
+    isApplyingRemoteSnapshot = true;
+    try {
+        applyParsedState(data);
+        persistLocal();
+        applyTheme();
+        updateProfileUI();
+        triggerRenderAll();
+    } finally {
+        isApplyingRemoteSnapshot = false;
+    }
+}
+
+async function flushPushToCloud() {
+    if (!fbDb || !currentUser || !currentUser.emailVerified || !lastSynced) return;
+    if (pushInFlight) {
+        await pushInFlight;
+    }
+    const diff = computeDiff(lastSynced, getSerializableState());
+    if (isEmptyDiff(diff)) return;
+
+    const docRef = fbDb.collection('users').doc(currentUser.uid);
+    const previous = lastSynced;
+    setLastSynced(applyDiff(lastSynced, diff));
+    pulseCloudDot();
+
+    const update = buildFirestoreUpdate(diff, window.firebase.firestore.FieldValue.delete());
+    update.updatedAt = Date.now();
+
+    pushInFlight = docRef.update(update)
+        .catch(err => {
+            if (err && err.code === 'not-found') {
+                return docRef.set({ ...getSerializableState(), updatedAt: Date.now() });
+            }
+            throw err;
+        })
+        .then(() => setSyncLabel(`Sincronizado automáticamente · ${formatNowTime()}`))
+        .catch(err => {
+            console.error('Error sincronizando con la nube:', err);
+            setLastSynced(previous); // se reintentará en el próximo guardado
+            setSyncLabel('Sin sincronizar: se reintentará al volver a guardar');
+        })
+        .finally(() => { pushInFlight = null; });
+    await pushInFlight;
+}
+
+// Agrupa los guardados: como mucho una escritura en la nube cada 1,2 s
+const schedulePush = debounce(() => { flushPushToCloud(); }, 1200);
+
+function pushToCloud() {
+    if (!fbDb || !currentUser || !currentUser.emailVerified || isApplyingRemoteSnapshot) return;
+    schedulePush();
+}
+
+// Si se cierra o se oculta la app, sube enseguida lo pendiente
+function flushOnHide() {
+    if (schedulePush.pending()) schedulePush.flush();
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushOnHide(); });
+window.addEventListener('pagehide', flushOnHide);
 
 async function handleVerifiedUserSession(user) {
     const dot = document.getElementById('cloudStatusDot');
@@ -177,61 +250,59 @@ async function handleVerifiedUserSession(user) {
     try {
         const snap = await userDocRef.get();
         if (!snap.exists) {
-            await userDocRef.set({
-                ...getSerializableState(),
-                updatedAt: Date.now()
-            });
+            await userDocRef.set({ ...getSerializableState(), updatedAt: Date.now() });
+            setLastSynced(cloneData(getSerializableState()));
         } else if (alreadyLinkedUid !== user.uid && hasLocalUserData()) {
-            const useCloud = confirm(
-                'Hemos encontrado datos guardados en la nube para tu cuenta.\n\n' +
-                '• Pulsa ACEPTAR para descargar tus datos de la nube a este dispositivo.\n' +
-                '• Pulsa CANCELAR para subir los datos actuales de este dispositivo y sobrescribir la nube.'
+            const useCloud = await confirmDialog(
+                'Hemos encontrado datos guardados en la nube para tu cuenta y también hay datos en este dispositivo.\n\n' +
+                '¿Cuáles quieres conservar? Los otros se sobrescribirán.',
+                { title: 'Datos en la nube', confirmText: 'Usar los de la nube', cancelText: 'Usar los de este dispositivo' }
             );
             if (useCloud) {
-                isApplyingRemoteSnapshot = true;
-                applyParsedState(snap.data());
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(getSerializableState()));
-                applyTheme();
-                updateProfileUI();
-                triggerRenderAll();
-                isApplyingRemoteSnapshot = false;
+                setLastSynced(stripMeta(snap.data()));
+                applyRemoteData(snap.data());
             } else {
-                await userDocRef.set({
-                    ...getSerializableState(),
-                    updatedAt: Date.now()
-                });
+                await userDocRef.set({ ...getSerializableState(), updatedAt: Date.now() });
+                setLastSynced(cloneData(getSerializableState()));
             }
+        } else if (alreadyLinkedUid === user.uid) {
+            // Mismo usuario en este dispositivo: conserva cambios hechos sin conexión
+            const remote = stripMeta(snap.data());
+            const cached = localStorage.getItem(SYNC_BASE_KEY);
+            const base = cached ? JSON.parse(cached) : remote;
+            const pending = computeDiff(base, getSerializableState());
+            setLastSynced(remote);
+            applyRemoteData(applyDiff(remote, pending));
+            if (!isEmptyDiff(pending)) schedulePush();
         } else {
-            isApplyingRemoteSnapshot = true;
-            applyParsedState(snap.data());
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(getSerializableState()));
-            applyTheme();
-            updateProfileUI();
-            triggerRenderAll();
-            isApplyingRemoteSnapshot = false;
+            setLastSynced(stripMeta(snap.data()));
+            applyRemoteData(snap.data());
         }
 
         localStorage.setItem('shifterpro_synced_uid', user.uid);
-        document.getElementById('lastSyncTimeLabel').textContent = `Sincronizado automáticamente · ${formatNowTime()}`;
+        setSyncLabel(`Sincronizado automáticamente · ${formatNowTime()}`);
     } catch (err) {
         console.error('Error en sincronización inicial:', err);
+        if (!lastSynced) {
+            let cachedBase = null;
+            try { cachedBase = JSON.parse(localStorage.getItem(SYNC_BASE_KEY) || 'null'); } catch (e) { /* ignorar */ }
+            setLastSynced(cachedBase || cloneData(getSerializableState()));
+        }
     }
 
     if (unsubscribeSnapshot) unsubscribeSnapshot();
     unsubscribeSnapshot = userDocRef.onSnapshot((doc) => {
         if (!doc.exists || doc.metadata.hasPendingWrites) return;
-        isApplyingRemoteSnapshot = true;
-        applyParsedState(doc.data());
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(getSerializableState()));
-        applyTheme();
-        updateProfileUI();
-        triggerRenderAll();
+        const remote = stripMeta(doc.data());
+        if (lastSynced && same(remote, lastSynced)) return; // eco de nuestro propio guardado
+
+        // Cambios de otro dispositivo: se aplican y se conservan los cambios locales pendientes
+        const pending = lastSynced ? computeDiff(lastSynced, getSerializableState()) : computeDiff(remote, remote);
+        setLastSynced(remote);
+        applyRemoteData(applyDiff(remote, pending));
+        if (!isEmptyDiff(pending)) schedulePush();
         pulseCloudDot();
-        const syncLabel = document.getElementById('lastSyncTimeLabel');
-        if (syncLabel) {
-            syncLabel.textContent = `Actualizado desde otro dispositivo · ${formatNowTime()}`;
-        }
-        isApplyingRemoteSnapshot = false;
+        setSyncLabel(`Actualizado desde otro dispositivo · ${formatNowTime()}`);
     });
 }
 
@@ -383,14 +454,14 @@ export function bindCloudEvents() {
             img.style.display = 'block';
             document.getElementById('regAvatarPlaceholder').style.display = 'none';
         } catch {
-            alert('No se pudo procesar la imagen.');
+            showToast('No se pudo procesar la imagen.', 'error');
         }
     });
 
     // Formulario exclusivo de Registro
     document.getElementById('registerForm').addEventListener('submit', async (e) => {
         e.preventDefault();
-        if (!fbAuth) return alert('Error cargando el servicio de cuentas.');
+        if (!fbAuth) return showToast('Error cargando el servicio de cuentas.', 'error');
 
         const name = document.getElementById('regNameInput').value.trim();
         const role = document.getElementById('regRoleInput').value.trim();
@@ -435,7 +506,7 @@ export function bindCloudEvents() {
     // Formulario exclusivo de Inicio de Sesión
     document.getElementById('loginForm').addEventListener('submit', async (e) => {
         e.preventDefault();
-        if (!fbAuth) return alert('Error cargando el servicio de cuentas.');
+        if (!fbAuth) return showToast('Error cargando el servicio de cuentas.', 'error');
 
         const email = document.getElementById('loginEmailInput').value.trim();
         const password = document.getElementById('loginPasswordInput').value;
@@ -518,14 +589,14 @@ export function bindCloudEvents() {
     document.getElementById('btnAuthResetPass').addEventListener('click', async () => {
         const email = document.getElementById('loginEmailInput').value.trim();
         if (!email) {
-            alert('Escribe primero tu correo electrónico arriba y luego pulsa recuperar contraseña.');
+            showToast('Escribe primero tu correo electrónico arriba y luego pulsa recuperar contraseña.', 'error');
             return;
         }
         try {
             await fbAuth.sendPasswordResetEmail(email);
-            alert('Te hemos enviado un correo para restablecer tu contraseña.');
+            showToast('Te hemos enviado un correo para restablecer tu contraseña.', 'success');
         } catch (err) {
-            alert(getSpanishAuthError(err.code));
+            showToast(getSpanishAuthError(err.code), 'error');
         }
     });
 
@@ -542,7 +613,7 @@ export function bindCloudEvents() {
             saveState();
             updateProfileUI();
         } catch {
-            alert('No se pudo cargar la foto.');
+            showToast('No se pudo cargar la foto.', 'error');
         }
         e.target.value = '';
     });
@@ -563,7 +634,7 @@ export function bindCloudEvents() {
         saveState();
         updateProfileUI();
         triggerRenderAll();
-        alert('Perfil guardado y sincronizado en todos tus dispositivos.');
+        showToast('Perfil guardado y sincronizado en todos tus dispositivos.', 'success');
     });
 
     document.querySelectorAll('.btn-open-legal-action').forEach(btn => {
@@ -575,10 +646,13 @@ export function bindCloudEvents() {
     });
 
     document.getElementById('btnAuthLogout').addEventListener('click', async () => {
-        if (!confirm('¿Seguro que deseas cerrar sesión?')) return;
+        if (!await confirmDialog('¿Seguro que deseas cerrar sesión?', { confirmText: 'Cerrar sesión' })) return;
         if (!fbAuth) return;
+        flushOnHide();
+        if (pushInFlight) await pushInFlight;
         await fbAuth.signOut();
         localStorage.removeItem('shifterpro_synced_uid');
+        setLastSynced(null);
         clearSessionTimestamp();
         currentUser = null;
         updateProfileUI();

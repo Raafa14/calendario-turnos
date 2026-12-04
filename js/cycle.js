@@ -4,6 +4,7 @@ import {
     formatDateKey,
     triggerRenderAll
 } from './state.js';
+import { escapeHtml } from './utils.js';
 
 // Nombres y detalles de las 4 fases
 export const CYCLE_PHASES = {
@@ -287,8 +288,8 @@ export function renderCycleView() {
                     ${clashes.map(c => `
                         <div class="cycle-clash-item">
                             <span class="cycle-clash-date">${c.dateObj.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' })}</span>
-                            <span class="shift-color-swatch" style="background:${c.shift.color}; color:${c.shift.textColor || '#000'}; width:28px; height:28px; font-size:0.75rem;">${c.shift.short}</span>
-                            <span class="cycle-clash-info"><strong>${c.shift.name}</strong> (${c.hours}h · ${c.startTime})</span>
+                            <span class="shift-color-swatch" style="background:${c.shift.color}; color:${c.shift.textColor || '#000'}; width:28px; height:28px; font-size:0.75rem;">${escapeHtml(c.shift.short)}</span>
+                            <span class="cycle-clash-info"><strong>${escapeHtml(c.shift.name)}</strong> (${c.hours}h · ${c.startTime})</span>
                         </div>
                     `).join('')}
                 </div>
