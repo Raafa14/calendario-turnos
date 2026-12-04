@@ -4791,3 +4791,247 @@ select option {
 .u-text-center { text-align: center !important; }
 .u-fs-inherit { font-size: inherit !important; }
 .u-btn-block { width: 100%; padding: 12px; }
+
+/* =====================================================================
+   TEMA "NOCHE PRO" (oscuro) + "CLARO Y AIREADO" (claro)
+   Capa de diseño final: redefine tokens y pule los componentes principales.
+   ===================================================================== */
+:root[data-theme="dark"] {
+    --bg-outer: #050914;
+    --bg-app: #0b1120;
+    --bg-card: #111a2e;
+    --bg-subtle: #1a2440;
+    --header-bg: #0b1120;
+    --text-primary: #e8edf5;
+    --text-secondary: #94a3b8;
+    --border-color: #1f2a44;
+    --accent: #10b981;
+    --accent-dark: #059669;
+    --accent-text: #34d399;
+    --accent-soft: rgba(16, 185, 129, 0.13);
+    --danger: #f87171;
+    --mono-box-bg: #111a2e;
+    --mono-box-fg: #e8edf5;
+    --mono-invert-bg: #e8edf5;
+    --mono-invert-fg: #0b1120;
+    --shadow-card: none;
+    --day-empty: #3a4763;
+}
+
+:root[data-theme="light"] {
+    --bg-outer: #e9ece6;
+    --bg-app: #f6f7f4;
+    --bg-card: #ffffff;
+    --bg-subtle: #eef1ec;
+    --header-bg: #f6f7f4;
+    --text-primary: #18211d;
+    --text-secondary: #5b6b63;
+    --border-color: #e3e7e1;
+    --accent: #059669;
+    --accent-dark: #047857;
+    --accent-text: #047857;
+    --accent-soft: #e3f4ec;
+    --danger: #dc2626;
+    --mono-box-bg: #ffffff;
+    --mono-box-fg: #18211d;
+    --mono-invert-bg: #18211d;
+    --mono-invert-fg: #f6f7f4;
+    --shadow-card: 0 1px 2px rgba(24, 33, 29, 0.05), 0 6px 20px rgba(24, 33, 29, 0.05);
+    --day-empty: #b8c2bc;
+}
+
+* { font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif; }
+
+.header__title, .month-bar__title, .cal-summary-pill__val, .modal__title,
+.auth-card__title, .stat-value, .balance-amount, .day-cell__letter, h1, h2 {
+    font-family: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+}
+
+html, body { background-color: var(--bg-app); }
+@media (min-width: 500px) { html, body { background-color: var(--bg-outer); } }
+.app { background: var(--bg-app); }
+
+/* Cabecera: integrada con el fondo, botones tipo tarjeta */
+.header {
+    background: var(--header-bg);
+    color: var(--text-primary);
+    padding-top: calc(16px + env(safe-area-inset-top));
+    padding-bottom: 6px;
+}
+.header__title { font-size: 1.2rem; letter-spacing: -0.02em; }
+.brand-pro { color: var(--accent-text); }
+.header__logo { border-radius: 10px; box-shadow: none; width: 32px; height: 32px; }
+.icon-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
+    box-shadow: var(--shadow-card);
+}
+.icon-btn:active { background: var(--bg-subtle); color: var(--text-primary); }
+.header-auth-btn {
+    height: 40px;
+    padding: 0 12px;
+    background: var(--accent-soft);
+    border: 1px solid transparent;
+    color: var(--accent-text);
+}
+.header-auth-btn--logged { background: var(--bg-card); border-color: var(--border-color); color: var(--text-primary); }
+.tomorrow-banner {
+    margin-top: 6px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-left: 1px solid var(--border-color);
+    box-shadow: var(--shadow-card);
+    border-radius: 16px;
+    padding: 12px 14px;
+    color: var(--text-primary);
+    font-size: 0.84rem;
+    line-height: 1.4;
+}
+.tomorrow-banner strong { color: var(--accent-text); }
+
+/* Barra de mes */
+.month-bar {
+    background: transparent;
+    border-bottom: none;
+    padding: 12px 14px 4px;
+}
+.month-bar__title {
+    font-size: 1.35rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    text-align: left;
+    order: -1;
+}
+.month-bar__arrow {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: var(--bg-card);
+    color: var(--text-primary);
+    box-shadow: var(--shadow-card);
+}
+.month-today-btn { height: 40px; border-radius: 12px !important; }
+
+/* Tarjetas de resumen */
+.cal-summary-pill {
+    border-radius: 14px;
+    padding: 9px 8px;
+    text-align: left;
+    box-shadow: var(--shadow-card);
+}
+.cal-summary-pill--vac { background: var(--bg-card); border-color: var(--border-color); }
+.cal-summary-pill__lbl { font-size: 0.66rem; font-weight: 600; }
+.cal-summary-pill__val { font-size: 1.05rem; font-weight: 700; }
+
+/* Casillas del calendario */
+.day-cell {
+    border-radius: 12px;
+    border-color: var(--border-color);
+    box-shadow: var(--shadow-card);
+    transition: transform 0.12s ease, opacity 0.15s ease;
+}
+.day-cell:active { transform: scale(0.96); }
+.day-cell--today {
+    outline: 2px solid var(--accent-text);
+    outline-offset: -2px;
+}
+.day-cell--other-month,
+:root[data-theme="light"] .day-cell--other-month {
+    background: transparent;
+    border: 1px dashed var(--border-color);
+    box-shadow: none;
+    opacity: 0.5;
+}
+.day-cell__num { color: var(--text-secondary); font-weight: 600; }
+.day-cell--filled .day-cell__num { color: inherit; opacity: 0.85; }
+
+/* Modo ficha: celda neutra con el turno como ficha de color */
+.day-cell--chip .day-cell__middle { padding: 0; }
+.day-cell--chip .day-cell__letter {
+    min-width: 30px;
+    height: 26px;
+    padding: 0 5px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.95rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+.day-cell--chip .day-cell__alarm { background: var(--bg-subtle); color: var(--text-secondary); }
+.day-cell--chip .hours-tag { color: var(--text-secondary); }
+
+/* Botones y tarjetas generales */
+.btn { border-radius: 12px; font-weight: 700; }
+.btn--primary { background: var(--accent); color: #ffffff; }
+:root[data-theme="dark"] .btn--primary { color: #04130d; }
+.btn--outline { box-shadow: var(--shadow-card); }
+.modal__dialog { border-radius: 22px; border: 1px solid var(--border-color); }
+.modal__eyebrow { color: var(--accent-text); letter-spacing: 0.06em; }
+.text-input, select, .form-select { border-radius: 12px; }
+
+/* Barra inferior flotante */
+.bottom-nav,
+:root[data-theme="dark"] .bottom-nav {
+    border-radius: 22px;
+    padding: 6px;
+    background: var(--bg-card);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border: 1px solid var(--border-color);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+}
+:root[data-theme="dark"] .bottom-nav { box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55); }
+.bottom-nav__item { border-radius: 16px; padding: 7px 0; gap: 2px; }
+.bottom-nav__icon-box { color: var(--text-secondary); }
+.bottom-nav__item--active,
+:root[data-theme="dark"] .bottom-nav__item--active { background: var(--accent-soft); }
+.bottom-nav__item--active .bottom-nav__icon-box {
+    background: transparent;
+    border-color: transparent;
+    color: var(--accent-text);
+}
+.bottom-nav__item--active .bottom-nav__label { color: var(--accent-text); }
+.bottom-nav__label { font-weight: 600; font-size: 0.64rem; }
+
+/* Tarjetas "héroe" oscuras en ambos temas (saldo, barra de cuenta) */
+:root[data-theme="dark"] { --hero-bg: #142039; }
+:root[data-theme="light"] { --hero-bg: #18211d; }
+.wallet-balance-card { background: var(--hero-bg); border: 1px solid var(--border-color); border-radius: 20px; }
+.wallet-balance-card__amount { font-family: 'Space Grotesk', 'Inter', sans-serif; font-weight: 700; letter-spacing: -0.02em; }
+.auth-fullscreen__topbar { background: var(--hero-bg); }
+
+/* Escritorio: barra lateral del tema Noche Pro */
+@media (min-width: 1024px) {
+    .bottom-nav,
+    :root[data-theme="dark"] .bottom-nav {
+        border-radius: 0;
+        padding: 20px 14px;
+        gap: 4px;
+        justify-content: flex-start;
+        background: var(--bg-app);
+        border: none;
+        border-right: 1px solid var(--border-color);
+        box-shadow: none;
+    }
+    .bottom-nav__item,
+    :root .bottom-nav__item--active {
+        flex: 0 0 auto;
+        padding: 11px 14px;
+        gap: 12px;
+        border-radius: 12px;
+        border: none;
+    }
+    :root[data-theme="dark"] .bottom-nav__item--active,
+    :root[data-theme="light"] .bottom-nav__item--active { background: var(--accent-soft); border: none; }
+    :root[data-theme="dark"] .bottom-nav__item--active .bottom-nav__label,
+    :root[data-theme="light"] .bottom-nav__item--active .bottom-nav__label,
+    :root[data-theme="light"] .bottom-nav__item--active .bottom-nav__icon-box { color: var(--accent-text); }
+    .bottom-nav__label { font-size: 0.88rem; font-weight: 600; }
+    .tomorrow-banner { margin-top: 0; padding: 8px 14px; }
+}
