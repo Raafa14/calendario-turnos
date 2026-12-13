@@ -1,3 +1,4 @@
+import { applyShiftToDay } from './dayops.js';
 import {
     state,
     COLOR_PALETTE,
@@ -1382,31 +1383,9 @@ function batchApplyShift(shiftId) {
     const count = state.batchSelectedDates.length;
 
     state.batchSelectedDates.forEach(dateKey => {
-        if (shift.id === 'NONE') {
-            delete state.daysData[dateKey];
-        } else {
-            const existing = state.daysData[dateKey] || {};
-            state.daysData[dateKey] = {
-                shiftId: shift.id,
-                useCustomColor: false,
-                customBgColor: '#ffe082',
-                workoutGroup: existing.workoutGroup || '',
-                creatineTaken: existing.creatineTaken || false,
-                hours: Number(shift.defaultHours) || 0,
-                extraHours: 0,
-                hourlyRate: (Number(shift.customRate) > 0) ? Number(shift.customRate) : state.hourlyRate,
-                extraRate: state.extraRate,
-                shiftPlus: Number(shift.shiftPlus) || 0,
-                tips: existing.tips || 0,
-                alarmEnabled: false,
-                startTime: shift.startTime || '08:00',
-                alarmTime: shift.alarmTime || '06:00',
-                customText: existing.customText || '',
-                fontSize: existing.fontSize || 13,
-                prioritizeText: existing.prioritizeText ?? true,
-                sticker: existing.sticker || ''
-            };
-        }
+        const updated = applyShiftToDay(state.daysData[dateKey], shift, { hourlyRate: state.hourlyRate, extraRate: state.extraRate });
+        if (updated) state.daysData[dateKey] = updated;
+        else delete state.daysData[dateKey];
     });
 
     saveState();
