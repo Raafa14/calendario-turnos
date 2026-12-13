@@ -10,7 +10,8 @@ import {
     triggerRenderAll
 } from './state.js';
 import { showToast, confirmDialog, debounce } from './utils.js';
-import { computeDiff, isEmptyDiff, buildFirestoreUpdate, applyDiff, cloneData, same } from './syncdiff.js';
+import { computeDiff, isEmptyDiff, buildFirestoreUpdate, applyDiff, cloneData, same, mergeUnion, lostCalendarContent } from './syncdiff.js';
+import { saveAutoBackup } from './backups.js';
 
 const firebaseConfig = {
     apiKey: "AIzaSyD0scKnFJXER77flW5DURxxU4OyDW6o8uE",
@@ -177,6 +178,11 @@ function persistLocal() {
 }
 
 function applyRemoteData(data) {
+    // Si lo que llega va a quitar días o notas que hay en este dispositivo, se guarda antes una copia
+    const before = getSerializableState();
+    if (lostCalendarContent(before, data).length > 0) {
+        saveAutoBackup('Antes de aplicar cambios de la nube', cloneData(before));
+    }
     isApplyingRemoteSnapshot = true;
     try {
         applyParsedState(data);
@@ -237,7 +243,38 @@ function flushOnHide() {
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushOnHide(); });
 window.addEventListener('pagehide', flushOnHide);
 
-async function handleVerifiedUserSession(user) {
+// Evita que el mismo inicio de sesión se procese dos veces a la vez
+// (el formulario y onAuthStateChanged llaman ambos aquí).
+let sessionInProgress = null;
+
+function handleVerifiedUserSession(user) {
+    if (sessionInProgress && sessionInProgress.uid === user.uid) return sessionInProgress.promise;
+    const promise = runVerifiedUserSession(user).finally(() => {
+        if (sessionInProgress && sessionInProgress.promise === promise) sessionInProgress = null;
+    });
+    sessionInProgress = { uid: user.uid, promise };
+    return promise;
+}
+
+// Decide cómo juntar lo que hay en la nube con lo que hay en este dispositivo
+function reconcileWithCloud(remote, local, sameUserAsBefore) {
+    let cachedBase = null;
+    if (sameUserAsBefore) {
+        try { cachedBase = JSON.parse(localStorage.getItem(SYNC_BASE_KEY) || 'null'); } catch (e) { /* ignorar */ }
+    }
+    if (cachedBase) {
+        // Mismo usuario y sabemos qué se sincronizó la última vez: se aplican solo los cambios hechos aquí
+        return applyDiff(remote, computeDiff(cachedBase, local));
+    }
+    if (hasLocalUserData()) {
+        // Primera vez en este dispositivo (o sin referencia): se unen ambos sin borrar nada
+        return mergeUnion(remote, local);
+    }
+    return remote;
+}
+
+async function runVerifiedUserSession(user) {
+    lastSynced = null; // nunca reutilizar la referencia de otra sesión o de otro usuario
     const dot = document.getElementById('cloudStatusDot');
     currentUser = user;
     dot.classList.remove('cloud-dot--pending');
@@ -248,35 +285,21 @@ async function handleVerifiedUserSession(user) {
     const alreadyLinkedUid = localStorage.getItem('shifterpro_synced_uid');
 
     try {
-        const snap = await userDocRef.get();
+        const snap = await userDocRef.get({ source: 'server' });
+        const local = cloneData(getSerializableState());
         if (!snap.exists) {
-            await userDocRef.set({ ...getSerializableState(), updatedAt: Date.now() });
-            setLastSynced(cloneData(getSerializableState()));
-        } else if (alreadyLinkedUid !== user.uid && hasLocalUserData()) {
-            const useCloud = await confirmDialog(
-                'Hemos encontrado datos guardados en la nube para tu cuenta y también hay datos en este dispositivo.\n\n' +
-                '¿Cuáles quieres conservar? Los otros se sobrescribirán.',
-                { title: 'Datos en la nube', confirmText: 'Usar los de la nube', cancelText: 'Usar los de este dispositivo' }
-            );
-            if (useCloud) {
-                setLastSynced(stripMeta(snap.data()));
-                applyRemoteData(snap.data());
-            } else {
-                await userDocRef.set({ ...getSerializableState(), updatedAt: Date.now() });
-                setLastSynced(cloneData(getSerializableState()));
-            }
-        } else if (alreadyLinkedUid === user.uid) {
-            // Mismo usuario en este dispositivo: conserva cambios hechos sin conexión
-            const remote = stripMeta(snap.data());
-            const cached = localStorage.getItem(SYNC_BASE_KEY);
-            const base = cached ? JSON.parse(cached) : remote;
-            const pending = computeDiff(base, getSerializableState());
-            setLastSynced(remote);
-            applyRemoteData(applyDiff(remote, pending));
-            if (!isEmptyDiff(pending)) schedulePush();
+            await userDocRef.set({ ...local, updatedAt: Date.now() });
+            setLastSynced(local);
         } else {
-            setLastSynced(stripMeta(snap.data()));
-            applyRemoteData(snap.data());
+            const remote = stripMeta(snap.data());
+            // Copias de seguridad de ambos lados antes de tocar nada
+            saveAutoBackup('Datos de la nube al iniciar sesión', cloneData(remote));
+            saveAutoBackup('Datos del dispositivo al iniciar sesión', local);
+
+            const result = reconcileWithCloud(remote, local, alreadyLinkedUid === user.uid);
+            setLastSynced(remote);
+            applyRemoteData(result);
+            if (!isEmptyDiff(computeDiff(remote, getSerializableState()))) schedulePush();
         }
 
         localStorage.setItem('shifterpro_synced_uid', user.uid);
@@ -284,24 +307,32 @@ async function handleVerifiedUserSession(user) {
         setSyncLabel(`Sincronizado automáticamente · ${formatNowTime()}`);
     } catch (err) {
         console.error('Error en sincronización inicial:', err);
-        if (!lastSynced) {
-            let cachedBase = null;
-            try { cachedBase = JSON.parse(localStorage.getItem(SYNC_BASE_KEY) || 'null'); } catch (e) { /* ignorar */ }
-            setLastSynced(cachedBase || cloneData(getSerializableState()));
-        }
+        // Sin conexión: no se sube nada hasta poder comparar con la nube.
+        // La sincronización se completará con la primera respuesta del servidor (onSnapshot).
     }
 
     if (unsubscribeSnapshot) unsubscribeSnapshot();
-    unsubscribeSnapshot = userDocRef.onSnapshot((doc) => {
-        if (!doc.exists || doc.metadata.hasPendingWrites) return;
+    unsubscribeSnapshot = userDocRef.onSnapshot({ includeMetadataChanges: true }, (doc) => {
+        // Solo datos confirmados por el servidor: la copia en caché puede estar desfasada
+        if (!doc.exists || doc.metadata.hasPendingWrites || doc.metadata.fromCache) return;
         const remote = stripMeta(doc.data());
         if (lastSynced && same(remote, lastSynced)) return; // eco de nuestro propio guardado
 
-        // Cambios de otro dispositivo: se aplican y se conservan los cambios locales pendientes
-        const pending = lastSynced ? computeDiff(lastSynced, getSerializableState()) : computeDiff(remote, remote);
+        let result;
+        if (lastSynced) {
+            // Cambios de otro dispositivo: se aplican y se conservan los cambios locales pendientes
+            result = applyDiff(remote, computeDiff(lastSynced, getSerializableState()));
+        } else {
+            // La sincronización inicial falló (sin conexión): se hace ahora, sin borrar nada
+            const local = cloneData(getSerializableState());
+            saveAutoBackup('Datos de la nube al reconectar', cloneData(remote));
+            saveAutoBackup('Datos del dispositivo al reconectar', local);
+            result = reconcileWithCloud(remote, local, localStorage.getItem('shifterpro_synced_uid') === user.uid);
+            localStorage.setItem('shifterpro_synced_uid', user.uid);
+        }
         setLastSynced(remote);
-        applyRemoteData(applyDiff(remote, pending));
-        if (!isEmptyDiff(pending)) schedulePush();
+        applyRemoteData(result);
+        if (!isEmptyDiff(computeDiff(remote, getSerializableState()))) schedulePush();
         pulseCloudDot();
         setSyncLabel(`Actualizado desde otro dispositivo · ${formatNowTime()}`);
     });

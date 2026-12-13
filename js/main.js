@@ -5,6 +5,7 @@ import {
     loadState,
     saveState,
     applyParsedState,
+    getSerializableState,
     applyTheme,
     registerRenderAllHook,
     registerSwitchTabHook
@@ -13,6 +14,7 @@ import { showToast, confirmDialog, promptDialog, hashPin, verifyPin, escapeHtml 
 
 import { initCloudSync, bindCloudEvents, updateProfileUI } from './cloud.js';
 import { buildIcs } from './ics.js';
+import { listAutoBackups, saveAutoBackup } from './backups.js';
 import { bindYearSummaryEvents } from './yearly.js';
 import { remindersSupported, requestReminderPermission, startReminderLoop, checkReminder } from './reminders.js';
 import {
@@ -375,6 +377,7 @@ function bindGlobalEvents() {
                 }
                 const ok = await confirmDialog('Se reemplazarán todos los datos actuales por los de la copia. ¿Continuar?', { title: 'Restaurar copia', confirmText: 'Restaurar', danger: true });
                 if (!ok) return;
+                saveAutoBackup('Antes de restaurar una copia (.json)', JSON.parse(JSON.stringify(getSerializableState())));
                 applyParsedState(parsed);
                 saveState();
                 applyTheme();
@@ -388,6 +391,32 @@ function bindGlobalEvents() {
         };
         reader.readAsText(file);
         e.target.value = '';
+    });
+
+    // Copias automáticas guardadas antes de cada sincronización: se ofrecen de la más reciente a la más antigua
+    document.getElementById('btnRestoreAutoBackup').addEventListener('click', async () => {
+        const backups = listAutoBackups();
+        if (!backups.length) return showToast('Todavía no hay copias automáticas en este dispositivo.', 'error');
+        for (let i = 0; i < backups.length; i++) {
+            const b = backups[i];
+            const when = new Date(b.at).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' });
+            const isLast = i === backups.length - 1;
+            const ok = await confirmDialog(
+                `Copia ${i + 1} de ${backups.length} · ${when}\n${b.reason}\n\n` +
+                `${b.days} días con datos en el calendario, ${b.dayNotes} con notas.\n\n` +
+                '¿Restaurar esta copia? Se reemplazarán los datos actuales (y se guardará antes una copia de ellos).',
+                { title: 'Recuperar copia automática', confirmText: 'Restaurar esta', cancelText: isLast ? 'Cancelar' : 'Ver una anterior' }
+            );
+            if (!ok) continue;
+            saveAutoBackup('Antes de restaurar una copia automática', JSON.parse(JSON.stringify(getSerializableState())));
+            applyParsedState(b.data);
+            saveState();
+            applyTheme();
+            updatePinUI();
+            updateProfileUI();
+            renderAll();
+            return showToast('Copia restaurada.', 'success');
+        }
     });
 
     document.getElementById('btnExportICS').addEventListener('click', () => {

@@ -1,3 +1,4 @@
+import { applyShiftToDay } from './dayops.js';
 import {
     state,
     COLOR_PALETTE,
@@ -402,31 +403,9 @@ async function applyPatternToCalendar() {
         const shiftId = state.patternSequence[i % cycleLen];
         const shift = state.shifts[shiftId] || state.shifts.NONE;
 
-        if (shift.id === 'NONE') {
-            delete state.daysData[key];
-        } else {
-            const existing = state.daysData[key] || {};
-            state.daysData[key] = {
-                shiftId: shift.id,
-                useCustomColor: false,
-                customBgColor: '#ffe082',
-                workoutGroup: existing.workoutGroup || '',
-                creatineTaken: existing.creatineTaken || false,
-                hours: Number(shift.defaultHours) || 0,
-                extraHours: 0,
-                hourlyRate: (Number(shift.customRate) > 0) ? Number(shift.customRate) : state.hourlyRate,
-                extraRate: state.extraRate,
-                shiftPlus: Number(shift.shiftPlus) || 0,
-                tips: existing.tips || 0,
-                alarmEnabled: false,
-                startTime: shift.startTime || '08:00',
-                alarmTime: shift.alarmTime || '06:00',
-                customText: existing.customText || '',
-                fontSize: existing.fontSize || 13,
-                prioritizeText: existing.prioritizeText ?? true,
-                sticker: existing.sticker || ''
-            };
-        }
+        const updated = applyShiftToDay(state.daysData[key], shift, { hourlyRate: state.hourlyRate, extraRate: state.extraRate });
+        if (updated) state.daysData[key] = updated;
+        else delete state.daysData[key];
     }
 
     state.currentYear = startDate.getFullYear();
